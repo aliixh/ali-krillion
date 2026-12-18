@@ -23,7 +23,7 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
 
   const pts = heights.map((h, i) => ({
     x: PAD_L + (i + 0.5) * segW,
-    y: PAD_T + graphH - h,
+    y: Math.min(PAD_T + graphH - h, PAD_T + graphH),
   }));
 
   function curvePath(): string {
@@ -35,9 +35,9 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
       const p2 = pts[i + 1];
       const p3 = pts[Math.min(pts.length - 1, i + 2)];
       const cp1x = p1.x + (p2.x - p0.x) / 5;
-      const cp1y = p1.y + (p2.y - p0.y) / 5;
+      const cp1y = Math.min(p1.y + (p2.y - p0.y) / 5, baseline);
       const cp2x = p2.x - (p3.x - p1.x) / 5;
-      const cp2y = p2.y - (p3.y - p1.y) / 5;
+      const cp2y = Math.min(p2.y - (p3.y - p1.y) / 5, baseline);
       d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
     }
     return d;
