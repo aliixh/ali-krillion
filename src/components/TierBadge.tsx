@@ -65,13 +65,13 @@ export default function TierBadge({ tier, points, size = 'md', horizontal = fals
   if (horizontal) {
     return (
       <div
-        className={`inline-flex items-center gap-2 border px-2.5 py-1 ${isLegendary ? 'animate-pulse' : ''}`}
-        style={{ borderColor: color + '70', backgroundColor: color + '18', color }}
+        className={`inline-flex items-center gap-2 ${isLegendary ? 'animate-pulse' : ''}`}
+        style={{ color }}
       >
         <div style={{ transform: 'scale(0.85)', transformOrigin: 'center', display: 'flex' }}>
           {TIER_ICONS[tier]}
         </div>
-        <span className="font-pixel text-[11px] uppercase whitespace-nowrap" style={{ color }}>
+        <span className="font-pixel text-[11px] uppercase whitespace-nowrap">
           {TIER_NAMES[tier]} +{points}
         </span>
       </div>

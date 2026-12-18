@@ -28,29 +28,32 @@ export default function Home() {
   const [playedKpop, setPlayedKpop] = useState(false);
   const [dayNumber, setDayNumber] = useState<number | null>(null);
   const [showHowTo, setShowHowTo] = useState(false);
+  const [buttonsReady, setButtonsReady] = useState(false);
 
   useEffect(() => {
     getOrCreatePlayerId();
 
     async function checkPlayed() {
       const playerId = getOrCreatePlayerId();
-      for (const mode of ['bts', 'kpop'] as const) {
-        try {
-          const res = await fetch(`/api/results?mode=${mode}&playerId=${playerId}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.finished) {
-              if (mode === 'bts') { setPlayedBts(true); if (data.dayNumber) setDayNumber(data.dayNumber); }
-              else { setPlayedKpop(true); }
-            }
-            if (data.dayNumber && !dayNumber) setDayNumber(data.dayNumber);
-          }
-        } catch { /* ignore */ }
-      }
-      try {
-        const res = await fetch('/api/today?mode=bts');
-        if (res.ok) { const data = await res.json(); setDayNumber(data.dayNumber ?? 1); }
-      } catch { /* ignore */ }
+      await Promise.allSettled([
+        fetch(`/api/results?mode=bts&playerId=${playerId}`).then(async res => {
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.finished) { setPlayedBts(true); if (data.dayNumber) setDayNumber(data.dayNumber); }
+          if (data.dayNumber) setDayNumber(dn => dn ?? data.dayNumber);
+        }),
+        fetch(`/api/results?mode=kpop&playerId=${playerId}`).then(async res => {
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.finished) setPlayedKpop(true);
+        }),
+        fetch('/api/today?mode=bts').then(async res => {
+          if (!res.ok) return;
+          const data = await res.json();
+          setDayNumber(dn => dn ?? (data.dayNumber ?? 1));
+        }),
+      ]);
+      setButtonsReady(true);
     }
     checkPlayed();
 
@@ -97,38 +100,47 @@ export default function Home() {
           <p className="font-pixel text-xs text-lavender/60 mt-1">until next day</p>
         </div>
 
-        {/* Mode buttons */}
+        {/* Mode buttons — wait for play-status check before rendering */}
         <div className="w-full flex flex-col gap-4">
-          {playedBts ? (
-            <Link
-              href="/bts/results"
-              className="w-full border-2 border-butter text-butter font-pixel text-sm py-5 text-center hover:bg-butter/10 transition-colors block btn-3d"
-            >
-              BTS — SEE RESULTS
-            </Link>
+          {!buttonsReady ? (
+            <>
+              <div className="w-full py-5 border-t border-b border-butter/20 animate-pulse" />
+              <div className="w-full py-5 border-t border-b border-lavender/20 animate-pulse" />
+            </>
           ) : (
-            <Link
-              href="/bts/play"
-              className="w-full bg-butter text-midnight font-pixel text-sm py-5 text-center hover:bg-cream transition-colors block btn-3d-butter"
-            >
-              STANILLION: BTS
-            </Link>
-          )}
+            <>
+              {playedBts ? (
+                <Link
+                  href="/bts/results"
+                  className="w-full border-2 border-butter text-butter font-pixel text-sm py-5 text-center hover:bg-butter/10 transition-colors block btn-3d"
+                >
+                  BTS — SEE RESULTS
+                </Link>
+              ) : (
+                <Link
+                  href="/bts/play"
+                  className="w-full bg-butter text-midnight font-pixel text-sm py-5 text-center hover:bg-cream transition-colors block btn-3d-butter"
+                >
+                  STANILLION: BTS
+                </Link>
+              )}
 
-          {playedKpop ? (
-            <Link
-              href="/kpop/results"
-              className="w-full border-2 border-lavender text-lavender font-pixel text-sm py-5 text-center hover:bg-lavender/10 transition-colors block btn-3d"
-            >
-              K-POP — SEE RESULTS
-            </Link>
-          ) : (
-            <Link
-              href="/kpop/play"
-              className="w-full bg-royal text-star font-pixel text-sm py-5 text-center hover:bg-lavender hover:text-midnight transition-colors block border-2 border-lavender/40 btn-3d-royal"
-            >
-              STANILLION: K-POP
-            </Link>
+              {playedKpop ? (
+                <Link
+                  href="/kpop/results"
+                  className="w-full border-2 border-lavender text-lavender font-pixel text-sm py-5 text-center hover:bg-lavender/10 transition-colors block btn-3d"
+                >
+                  K-POP — SEE RESULTS
+                </Link>
+              ) : (
+                <Link
+                  href="/kpop/play"
+                  className="w-full bg-royal text-star font-pixel text-sm py-5 text-center hover:bg-lavender hover:text-midnight transition-colors block border-2 border-lavender/40 btn-3d-royal"
+                >
+                  STANILLION: K-POP
+                </Link>
+              )}
+            </>
           )}
         </div>
 
