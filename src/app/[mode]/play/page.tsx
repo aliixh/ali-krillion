@@ -66,10 +66,12 @@ function PlayPage() {
   const autoSubmitRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputValueRef = useRef('');
+  const lastGuessRef = useRef<GuessResult | null>(null);
 
   stepRef.current = step;
   playIdRef.current = playId;
   dayDataRef.current = dayData;
+  lastGuessRef.current = lastGuess;
 
   useEffect(() => {
     async function init() {
@@ -239,15 +241,18 @@ function PlayPage() {
     if (showing === 'prompt') inputRef.current?.focus();
   }, [step, showing]);
 
-  // Enter on feedback screen advances to next question
+  // Enter on feedback screen advances to next question.
+  // Uses a ref for lastGuess so this effect only re-registers when `showing` changes,
+  // not each time lastGuess updates — prevents the still-held Enter key from firing nextQuestion
+  // the instant lastGuess arrives from the API.
   useEffect(() => {
     if (showing !== 'feedback') return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Enter' && lastGuess !== null) nextQuestion();
+      if (e.key === 'Enter' && lastGuessRef.current !== null) nextQuestion();
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showing, lastGuess, nextQuestion]);
+  }, [showing, nextQuestion]);
 
   const modeLabel = mode === 'bts' ? 'BTS' : 'K-POP';
   const totalPrompts = dayData?.prompts.length ?? 7;
