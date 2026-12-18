@@ -189,6 +189,32 @@ export default function AdminCalendar() {
         <span className="text-butter">yellow=live</span>
         <span className="text-wrong">red=needs attention</span>
       </div>
+
+      {/* TODO: REMOVE BEFORE PUBLISHING — debug only */}
+      <div className="mt-8 border-t border-wrong/20 pt-4">
+        <p className="font-pixel text-[9px] text-wrong/50 mb-2">DEBUG — remove before publish</p>
+        <div className="flex gap-2">
+          {(['bts', 'kpop'] as const).map(mode => (
+            <button
+              key={mode}
+              onClick={async () => {
+                const pid = localStorage.getItem('stanillion_player_id');
+                if (!pid) { alert('No player ID in localStorage'); return; }
+                const res = await fetch('/api/admin/reset-play', {
+                  method: 'DELETE',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ mode, playerId: pid }),
+                });
+                if (res.ok) alert(`Reset ${mode.toUpperCase()} play — you can replay today`);
+                else alert('Failed: ' + (await res.text()));
+              }}
+              className="font-pixel text-[9px] border border-wrong/40 text-wrong/60 px-3 py-1.5 hover:border-wrong hover:text-wrong transition-colors"
+            >
+              ↺ Reset {mode.toUpperCase()} play
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

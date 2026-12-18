@@ -16,6 +16,20 @@
   --font-body: var(--font-pixelify);
 }
 
+/* ── Layout ───────────────────────────────────────── */
+
+html {
+  font-size: 112%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #140A26;
+  color: #FBF7FF;
+}
+
+/* ── Keyframes ────────────────────────────────────── */
+
 @keyframes timer-shrink {
   from { transform: scaleX(1); }
   to   { transform: scaleX(0); }
@@ -27,10 +41,10 @@
 }
 
 @keyframes float-note {
-  0%   { opacity: 0;   transform: translateY(0)      rotate(-8deg); }
+  0%   { opacity: 0;   transform: translateY(0)     rotate(-8deg); }
   12%  { opacity: 0.5; }
   85%  { opacity: 0.3; }
-  100% { opacity: 0;   transform: translateY(-58vh)  rotate(8deg);  }
+  100% { opacity: 0;   transform: translateY(-58vh) rotate(8deg);  }
 }
 
 @keyframes sway {
@@ -48,13 +62,59 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.animate-fade-in {
-  animation: fade-in 0.25s ease-out forwards;
+@keyframes shimmer {
+  0%   { opacity: 0.6; }
+  50%  { opacity: 1; }
+  100% { opacity: 0.6; }
 }
 
-body {
-  background-color: #140A26;
-  color: #FBF7FF;
+/* ── Utility classes ──────────────────────────────── */
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out forwards;
+}
+
+/* 3D keycap button — butter (yellow) */
+.btn-3d-butter {
+  box-shadow: 0 4px 0 0 #c09000, 0 6px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.07s ease-out, box-shadow 0.07s ease-out;
+}
+.btn-3d-butter:active {
+  box-shadow: 0 1px 0 0 #c09000, 0 2px 4px rgba(0, 0, 0, 0.2);
+  transform: translateY(3px);
+}
+
+/* 3D keycap button — royal (purple) */
+.btn-3d-royal {
+  box-shadow: 0 4px 0 0 #1e0a40, 0 6px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.07s ease-out, box-shadow 0.07s ease-out;
+}
+.btn-3d-royal:active {
+  box-shadow: 0 1px 0 0 #1e0a40, 0 2px 4px rgba(0, 0, 0, 0.2);
+  transform: translateY(3px);
+}
+
+/* Generic 3D button (dark shadow, works on any bg) */
+.btn-3d {
+  box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.35), 0 6px 14px rgba(0, 0, 0, 0.2);
+  transition: transform 0.07s ease-out, box-shadow 0.07s ease-out;
+}
+.btn-3d:active {
+  box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.35);
+  transform: translateY(3px);
+}
+
+/* Glassmorphism card */
+.glass {
+  background: rgba(46, 18, 87, 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(91, 42, 158, 0.5);
+}
+
+/* Focus glow on inputs */
+input:focus {
+  box-shadow: 0 0 0 2px rgba(183, 156, 255, 0.25), 0 0 16px rgba(183, 156, 255, 0.1);
 }
 
 /* Keep pixel art crisp when scaled */

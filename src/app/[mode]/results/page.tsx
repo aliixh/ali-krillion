@@ -44,7 +44,7 @@ interface ResultsData {
 
 export default function ResultsPageWrapper() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-midnight" />}>
+    <Suspense fallback={<div className="min-h-screen" />}>
       <ResultsPage />
     </Suspense>
   );
@@ -59,6 +59,8 @@ function ResultsPage() {
 
   const [data, setData] = useState<ResultsData | null>(null);
   const [openPrompt, setOpenPrompt] = useState<number | null>(null);
+  const [searchTerms, setSearchTerms] = useState<Record<number, string>>({});
+  const [activeTiers, setActiveTiers] = useState<Record<number, Tier | null>>({});
   const [countdown, setCountdown] = useState('--:--:--');
   const [error, setError] = useState('');
 
@@ -67,18 +69,12 @@ function ResultsPage() {
       const playerId = getOrCreatePlayerId();
       const res = await fetch(`/api/results?mode=${mode}&playerId=${playerId}`);
       if (!res.ok) {
-        if (res.status === 404) {
-          router.replace(`/${mode}/play`);
-          return;
-        }
+        if (res.status === 404) { router.replace(`/${mode}/play`); return; }
         setError('Could not load results.');
         return;
       }
       const json: ResultsData = await res.json();
-      if (!json.finished) {
-        router.replace(`/${mode}/play`);
-        return;
-      }
+      if (!json.finished) { router.replace(`/${mode}/play`); return; }
       setData(json);
     }
     load();
@@ -101,16 +97,16 @@ function ResultsPage() {
 
   if (error) {
     return (
-      <main className="min-h-screen bg-midnight flex flex-col items-center justify-center gap-6 px-4">
+      <main className="min-h-screen flex flex-col items-center justify-center gap-6 px-4">
         <p className="font-pixel text-wrong text-sm text-center">{error}</p>
-        <Link href="/" className="bg-butter text-midnight font-pixel text-xs px-6 py-3 rounded-lg">HOME</Link>
+        <Link href="/" className="bg-butter text-midnight font-pixel text-xs px-6 py-3 rounded-lg btn-3d">HOME</Link>
       </main>
     );
   }
 
   if (!data) {
     return (
-      <main className="min-h-screen bg-midnight flex items-center justify-center">
+      <main className="min-h-screen flex items-center justify-center">
         <p className="font-pixel text-lavender text-xs animate-pulse">LOADING…</p>
       </main>
     );
@@ -121,39 +117,54 @@ function ResultsPage() {
   const modeLabel = mode === 'bts' ? 'BTS' : 'K-POP';
 
   const scoreMessage =
-    totalScore >= 600 ? '1 Monthly Listener energy 💜' :
-    totalScore >= 400 ? 'Solid stan 🎤' :
-    totalScore >= 200 ? 'Casual listener 🎧' :
-    'New to the fandom? 👀';
+    totalScore >= 600 ? '1 Monthly Listener energy' :
+    totalScore >= 400 ? 'Solid stan' :
+    totalScore >= 200 ? 'Casual listener' :
+    'New to the fandom?';
 
   return (
-    <main className="min-h-screen bg-midnight text-star px-4 py-8">
+    <main className="min-h-screen text-star px-4 py-8">
       <div className="max-w-xl mx-auto">
+
         {/* Header */}
-        <div className="text-center mb-6">
-          <p className="font-pixel text-[10px] text-lavender uppercase tracking-widest">
+        <div className="text-center mb-8">
+          <p className="font-pixel text-xs text-lavender uppercase tracking-widest">
             Stanillion #{dayNumber ?? 1} · {modeLabel}
           </p>
-          <h1 className="font-pixel text-butter text-2xl mt-2">RESULTS</h1>
+          <h1 className="font-pixel text-butter text-4xl mt-3">RESULTS</h1>
         </div>
 
         {/* Score card */}
-        <div className="bg-grape border-2 border-butter rounded-2xl p-6 text-center mb-6">
-          <p className="font-pixel text-butter" style={{ fontSize: 'clamp(32px, 10vw, 56px)' }}>
-            {totalScore}<span className="text-lavender text-xl">/700</span>
+        <div
+          className="p-7 text-center mb-6 border-t-2 border-b-2 border-butter"
+          style={{
+            background: 'rgba(46, 18, 87, 0.3)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
+          }}
+        >
+          <p className="font-pixel text-butter" style={{ fontSize: 'clamp(40px, 12vw, 64px)' }}>
+            {totalScore}
           </p>
-          <p className="text-lavender mt-1 text-lg" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+          <p className="text-lavender mt-1 text-xl" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
             {streams.toLocaleString()} streams
           </p>
-          <p className="text-star/70 mt-2 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+          <p className="text-star/70 mt-2" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
             {scoreMessage}
           </p>
         </div>
 
         {/* Score distribution graph */}
         {totalFinished > 0 && scoreBuckets && (
-          <div className="bg-grape/40 border border-royal rounded-xl px-4 pt-4 pb-3 mb-6">
-            <p className="font-pixel text-[9px] text-lavender uppercase tracking-widest mb-3 text-center">
+          <div
+            className="px-4 pt-4 pb-3 mb-6 border-t border-b border-royal"
+            style={{
+              background: 'rgba(46, 18, 87, 0.25)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+            }}
+          >
+            <p className="font-pixel text-xs text-lavender uppercase tracking-widest mb-3 text-center">
               Score Distribution
             </p>
             <ScoreGraph
@@ -164,101 +175,156 @@ function ResultsPage() {
           </div>
         )}
 
-        {/* Individual answers */}
-        <div className="flex flex-col gap-2 mb-6">
-          {guesses.map((g, i) => (
-            <div key={i} className="bg-grape border border-royal rounded-xl p-4 flex items-center gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="text-lavender text-xs truncate" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                  {g.promptText}
-                </p>
-                {g.matched ? (
-                  <p className="text-star font-medium mt-0.5" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                    {g.matched}
-                  </p>
-                ) : g.typedText ? (
-                  <p className="text-wrong/70 italic mt-0.5 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                    &ldquo;{g.typedText}&rdquo;
-                  </p>
-                ) : (
-                  <p className="text-lavender/40 italic mt-0.5 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                    timed out
-                  </p>
-                )}
-              </div>
-              {g.tier !== null ? (
-                <TierBadge tier={g.tier as Tier} points={g.points} size="sm" />
-              ) : (
-                <div className="border border-wrong/40 rounded px-2 py-1">
-                  <span className="font-pixel text-[8px] text-wrong/60">+0</span>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Answer reveal */}
+        {/* Combined: Answers + Reveal */}
         <div className="mb-6">
-          <p className="font-pixel text-[10px] text-lavender uppercase tracking-widest mb-3">All Answers</p>
-          {prompts.map((prompt, i) => (
-            <div key={i} className="mb-2">
-              <button
-                onClick={() => setOpenPrompt(openPrompt === i ? null : i)}
-                className="w-full text-left bg-grape/60 border border-royal rounded-xl p-3 hover:border-lavender transition-colors flex justify-between items-center"
-              >
-                <span className="text-star text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                  {prompt.text}
-                </span>
-                <span className="font-pixel text-[9px] text-lavender ml-2">
-                  {openPrompt === i ? '▲' : '▼'}
-                </span>
-              </button>
-              {openPrompt === i && (
-                <div className="bg-midnight/80 border border-royal border-t-0 rounded-b-xl px-4 py-4">
-                  {([1, 2, 3, 4, 5] as Tier[]).map(tier => {
-                    const tierAnswers = prompt.answers.filter(a => a.tier === tier);
-                    if (!tierAnswers.length) return null;
-                    return (
-                      <div key={tier} className="mb-3">
-                        <span className="font-pixel text-[9px] uppercase" style={{ color: TIER_COLORS[tier] }}>
-                          {TIER_NAMES[tier]}
-                        </span>
-                        <div className="flex flex-col gap-1 mt-2">
-                          {tierAnswers.map(a => (
-                            <span
-                              key={a.id}
-                              className="text-sm px-2 py-1 rounded-lg border"
+          <p className="font-pixel text-xs text-lavender uppercase tracking-widest mb-3">Your Answers</p>
+          <div className="border-t border-royal/40">
+            {prompts.map((prompt, i) => {
+              const g = guesses[i];
+              const isOpen = openPrompt === i;
+              const search = (searchTerms[i] || '').toLowerCase();
+              const activeTier = activeTiers[i] ?? null;
+
+              const displayAnswer = g?.matched ?? (g?.typedText || null);
+
+              return (
+                <div key={i} className="border-b border-royal/40">
+                  <button
+                    onClick={() => setOpenPrompt(isOpen ? null : i)}
+                    className="w-full text-left py-4 px-1 flex items-center gap-3 hover:bg-royal/10 transition-colors"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="text-lavender/60 text-base truncate" style={{ fontFamily: 'var(--font-pixelify)' }}>
+                        {prompt.text}
+                      </p>
+                      <p className="text-star text-lg font-medium mt-0.5" style={{ fontFamily: 'var(--font-pixelify)' }}>
+                        {displayAnswer ?? <span className="text-lavender/40 italic text-base">timed out</span>}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {g?.tier !== null && g?.tier !== undefined ? (
+                        <TierBadge tier={g.tier as Tier} points={g.points} size="sm" />
+                      ) : (
+                        <span className="font-pixel text-xs text-wrong/50">missed</span>
+                      )}
+                      <span className="font-pixel text-xs text-lavender/50 ml-1">{isOpen ? '▲' : '▼'}</span>
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <div
+                      className="px-1 pb-5 pt-2"
+                      style={{ background: 'rgba(20, 10, 38, 0.5)' }}
+                    >
+                      {/* Search bar */}
+                      <input
+                        type="text"
+                        placeholder="search answers…"
+                        value={searchTerms[i] || ''}
+                        onChange={e => setSearchTerms(prev => ({ ...prev, [i]: e.target.value }))}
+                        className="w-full border-b border-royal/60 px-2 py-2 text-base text-star placeholder:text-lavender/40 mb-4 focus:outline-none focus:border-lavender transition-colors bg-transparent"
+                        style={{ fontFamily: 'var(--font-pixelify)' }}
+                      />
+
+                      {/* Tier tabs */}
+                      <div className="flex gap-1.5 mb-4 flex-wrap">
+                        <button
+                          onClick={() => setActiveTiers(prev => ({ ...prev, [i]: null }))}
+                          className="font-pixel text-[11px] px-2.5 py-1 border transition-colors"
+                          style={{
+                            borderColor: activeTier === null ? '#B79CFF' : 'rgba(91,42,158,0.5)',
+                            color: activeTier === null ? '#B79CFF' : 'rgba(183,156,255,0.5)',
+                            background: activeTier === null ? 'rgba(183,156,255,0.15)' : 'transparent',
+                          }}
+                        >
+                          All
+                        </button>
+                        {([1, 2, 3, 4, 5] as Tier[]).map(tier => {
+                          const count = prompt.answers.filter(a => a.tier === tier).length;
+                          if (!count) return null;
+                          const color = TIER_COLORS[tier];
+                          return (
+                            <button
+                              key={tier}
+                              onClick={() => setActiveTiers(prev => ({ ...prev, [i]: tier }))}
+                              className="font-pixel text-[11px] px-2.5 py-1 border transition-colors"
                               style={{
-                                fontFamily: 'var(--font-pixelify), sans-serif',
-                                borderColor: TIER_COLORS[tier] + '60',
-                                color: TIER_COLORS[tier],
-                                backgroundColor: TIER_COLORS[tier] + '15',
+                                borderColor: activeTier === tier ? color : color + '50',
+                                color: activeTier === tier ? color : color + '80',
+                                background: activeTier === tier ? color + '25' : 'transparent',
                               }}
                             >
-                              {a.text}
-                            </span>
-                          ))}
-                        </div>
+                              {TIER_NAMES[tier]}
+                            </button>
+                          );
+                        })}
                       </div>
-                    );
-                  })}
+
+                      {/* Answers by tier */}
+                      {([1, 2, 3, 4, 5] as Tier[]).map(tier => {
+                        if (activeTier !== null && activeTier !== tier) return null;
+                        const tierAnswers = prompt.answers.filter(
+                          a => a.tier === tier && (!search || a.text.toLowerCase().includes(search))
+                        );
+                        if (!tierAnswers.length) return null;
+                        return (
+                          <div key={tier} className="mb-4">
+                            <span className="font-pixel text-xs uppercase tracking-wide" style={{ color: TIER_COLORS[tier] }}>
+                              {TIER_NAMES[tier]}
+                            </span>
+                            <div className="flex flex-col mt-2">
+                              {tierAnswers.map(a => (
+                                <span
+                                  key={a.id}
+                                  className="text-lg py-1.5 border-b"
+                                  style={{
+                                    fontFamily: 'var(--font-pixelify)',
+                                    borderColor: TIER_COLORS[tier] + '25',
+                                    color: TIER_COLORS[tier],
+                                  }}
+                                >
+                                  {a.text}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {search !== '' && ([1, 2, 3, 4, 5] as Tier[]).every(tier => {
+                        if (activeTier !== null && activeTier !== tier) return true;
+                        return prompt.answers.filter(a => a.tier === tier && a.text.toLowerCase().includes(search)).length === 0;
+                      }) && (
+                        <p className="text-lavender/50 text-base text-center py-2" style={{ fontFamily: 'var(--font-pixelify)' }}>
+                          no matches
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </div>
 
         {/* Come back tomorrow */}
-        <div className="text-center bg-grape/40 border border-royal rounded-xl px-4 py-4 mb-6">
-          <p className="font-pixel text-[9px] text-lavender uppercase tracking-widest">Next day in</p>
-          <p className="font-pixel text-butter text-xl mt-1 tabular-nums">{countdown}</p>
+        <div
+          className="text-center px-4 py-5 mb-6 border-t border-b border-royal/50"
+          style={{
+            background: 'rgba(46, 18, 87, 0.25)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+          }}
+        >
+          <p className="font-pixel text-xs text-lavender uppercase tracking-widest">Next day in</p>
+          <p className="font-pixel text-butter text-2xl mt-1 tabular-nums">{countdown}</p>
         </div>
 
         <Link
           href="/"
-          className="w-full bg-royal text-star font-pixel text-xs py-3 rounded-xl text-center hover:bg-lavender hover:text-midnight transition-colors block border border-lavender/30"
+          className="w-full bg-royal text-star font-pixel text-sm py-3 text-center hover:bg-lavender hover:text-midnight transition-colors block border border-lavender/30 btn-3d"
         >
-          ← HOME
+          HOME
         </Link>
       </div>
     </main>

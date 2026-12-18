@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { getOrCreatePlayerId } from '@/lib/storage';
-import { GuessResult, Mode, Tier, TIER_POINTS } from '@/lib/types';
+import { GuessResult, Tier, TIER_POINTS } from '@/lib/types';
 import TimerBar from '@/components/TimerBar';
 import TierBadge from '@/components/TierBadge';
 
@@ -23,7 +23,7 @@ interface DayData {
 
 export default function PlayPageWrapper() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-midnight" />}>
+    <Suspense fallback={<div className="min-h-screen" />}>
       <PlayPage />
     </Suspense>
   );
@@ -52,16 +52,15 @@ function PlayPage() {
   const dayDataRef = useRef<DayData | null>(null);
   const autoSubmitRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputValueRef = useRef('');
 
   stepRef.current = step;
   playIdRef.current = playId;
   dayDataRef.current = dayData;
 
-  // Load day data and start/resume play
   useEffect(() => {
     async function init() {
       try {
-        // 1. Get today's day
         const todayRes = await fetch(`/api/today?mode=${mode}`);
         if (!todayRes.ok) {
           setErrorMsg('No game available today. Check back later!');
@@ -71,7 +70,6 @@ function PlayPage() {
         const today: DayData = await todayRes.json();
         setDayData(today);
 
-        // 2. Start or resume the play
         const pid = getOrCreatePlayerId();
         const playRes = await fetch('/api/play', {
           method: 'POST',
@@ -116,7 +114,7 @@ function PlayPage() {
 
       const prompt = currentDayData.prompts[currentStep];
 
-      setLastGuess(null);     // show CHECKING… state
+      setLastGuess(null);
       setShowing('feedback');
 
       try {
@@ -127,7 +125,7 @@ function PlayPage() {
             playId: currentPlayId,
             promptId: prompt.id,
             typedText: typed.trim(),
-            promptStartedAt: new Date(Date.now() - (PROMPT_MS - (PROMPT_MS * timerKey))).toISOString(),
+            promptStartedAt: new Date(Date.now() - PROMPT_MS).toISOString(),
             timeTakenMs: null,
           }),
         });
@@ -154,7 +152,7 @@ function PlayPage() {
         setGameFinished(isLast);
       }
     },
-    [mode, router, timerKey]
+    []
   );
 
   const nextQuestion = useCallback(() => {
@@ -162,33 +160,32 @@ function PlayPage() {
       router.push(`/${mode}/results`);
       return;
     }
-    const nextStep = stepRef.current + 1;
-    setStep(nextStep);
+    inputValueRef.current = '';
+    setStep(s => s + 1);
     setInput('');
     setTimerKey(k => k + 1);
     setShowing('prompt');
     setTimeout(() => inputRef.current?.focus(), 50);
   }, [gameFinished, mode, router]);
 
-  // Auto-submit timer for each prompt
+  // Auto-submit when timer runs out — passes whatever was typed
   useEffect(() => {
     if (showing !== 'prompt') return;
-    autoSubmitRef.current = setTimeout(() => submitAnswer(''), PROMPT_MS);
+    autoSubmitRef.current = setTimeout(() => submitAnswer(inputValueRef.current), PROMPT_MS);
     return () => clearTimeout(autoSubmitRef.current);
   }, [step, showing, submitAnswer]);
 
-  // Focus input when prompt appears
   useEffect(() => {
     if (showing === 'prompt') inputRef.current?.focus();
   }, [step, showing]);
 
-  const modeLabel = mode === 'bts' ? 'Stanillion: BTS' : 'Stanillion: K-pop';
+  const modeLabel = mode === 'bts' ? 'BTS' : 'K-POP';
   const totalPrompts = dayData?.prompts.length ?? 7;
   const prompt = dayData?.prompts[step];
 
   if (showing === 'error') {
     return (
-      <main className="min-h-screen bg-midnight flex flex-col items-center justify-center px-4 text-center gap-6">
+      <main className="min-h-screen flex flex-col items-center justify-center px-4 text-center gap-6">
         <p className="font-pixel text-wrong text-sm">{errorMsg}</p>
         <button
           onClick={() => router.push('/')}
@@ -202,25 +199,33 @@ function PlayPage() {
 
   if (showing === 'loading' || !prompt) {
     return (
-      <main className="min-h-screen bg-midnight flex items-center justify-center">
+      <main className="min-h-screen flex items-center justify-center">
         <p className="font-pixel text-lavender text-xs animate-pulse">LOADING…</p>
       </main>
     );
   }
 
+  // What to display as the player's answer in feedback
+  const answerDisplay = lastGuess
+    ? (lastGuess.matched ?? (lastGuess.typed || null))
+    : null;
+
   return (
-    <main className="min-h-screen bg-midnight text-star flex flex-col items-center px-4 pt-6 pb-10">
-      <header className="w-full max-w-xl flex justify-between items-center mb-6">
-        <span className="font-pixel text-[10px] text-lavender uppercase">{modeLabel}</span>
-        <span className="font-pixel text-[10px] text-lavender">{step + 1} / {totalPrompts}</span>
+    <main className="min-h-screen text-star flex flex-col px-5 pt-4 pb-6">
+      {/* Header: mode left, running score right */}
+      <header className="flex justify-between items-center mb-3">
+        <span className="font-pixel text-xs text-lavender/70 uppercase tracking-widest">{modeLabel}</span>
+        <span className="font-pixel text-butter text-base tabular-nums">{runningScore}</span>
       </header>
 
+      {/* Timer — full width */}
       {showing === 'prompt'
         ? <TimerBar key={timerKey} durationMs={PROMPT_MS} />
-        : <div className="w-full max-w-xl h-2 bg-royal/20 rounded-full" />
+        : <div className="w-full h-2 bg-royal/20 rounded-full" />
       }
 
-      <div className="flex gap-2 mt-4">
+      {/* Progress dots */}
+      <div className="flex justify-center gap-2 mt-4">
         {Array.from({ length: totalPrompts }).map((_, i) => (
           <div
             key={i}
@@ -235,97 +240,92 @@ function PlayPage() {
         ))}
       </div>
 
-      <div className="w-full max-w-xl mt-10 mb-8 px-2">
-        <p
-          className="font-pixel text-butter text-center leading-loose"
-          style={{ fontSize: 'clamp(14px, 4vw, 20px)' }}
-        >
-          {prompt.text}
-        </p>
-      </div>
-
+      {/* Prompt mode: question fills space, input pinned to bottom */}
       {showing === 'prompt' && (
-        <form
-          className="w-full max-w-xl flex flex-col gap-3"
-          onSubmit={e => { e.preventDefault(); submitAnswer(input); }}
-        >
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            placeholder="Type your answer…"
-            autoComplete="off"
-            autoCorrect="on"
-            autoCapitalize="words"
-            spellCheck={false}
-            className="w-full bg-grape border-2 border-royal text-star text-lg px-4 py-3 rounded-lg focus:outline-none focus:border-butter placeholder:text-lavender/40 transition-colors"
-            style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
-          />
-          <button
-            type="submit"
-            className="w-full bg-butter text-midnight font-pixel text-xs py-3 rounded-lg hover:bg-cream transition-colors active:scale-95"
-          >
-            SUBMIT
-          </button>
-          <button
-            type="button"
-            onClick={() => submitAnswer('')}
-            className="w-full font-pixel text-[9px] text-lavender/40 hover:text-lavender/70 transition-colors py-1"
-          >
-            SKIP
-          </button>
-        </form>
+        <>
+          <div className="flex-1 flex items-center justify-center py-10 px-2">
+            <p
+              className="font-pixel text-butter text-center leading-loose w-full"
+              style={{ fontSize: 'clamp(18px, 5.5vw, 30px)' }}
+            >
+              {prompt.text}
+            </p>
+          </div>
+          <div className="w-full max-w-lg mx-auto">
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={e => { e.preventDefault(); submitAnswer(input); }}
+            >
+              <input
+                key={step}
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={e => {
+                  setInput(e.target.value);
+                  inputValueRef.current = e.target.value;
+                }}
+                placeholder="Type your answer…"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="words"
+                spellCheck={false}
+                className="w-full bg-grape/80 border-2 border-royal text-star text-lg px-4 py-3 focus:outline-none focus:border-butter placeholder:text-lavender/40 transition-colors"
+                style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+              />
+              <button
+                type="submit"
+                className="w-full bg-butter text-midnight font-pixel text-sm py-3 hover:bg-cream transition-colors btn-3d-butter"
+              >
+                SUBMIT
+              </button>
+            </form>
+          </div>
+        </>
       )}
 
+      {/* Feedback mode: everything centered in the middle */}
       {showing === 'feedback' && (
-        <div className="w-full max-w-xl flex flex-col items-center gap-5 py-4 animate-fade-in">
+        <div className="flex-1 flex flex-col items-center justify-center gap-5 px-4 animate-fade-in">
           {lastGuess === null ? (
-            <p className="font-pixel text-lavender text-xs animate-pulse mt-6">CHECKING…</p>
+            <p className="font-pixel text-lavender text-sm animate-pulse">CHECKING…</p>
           ) : (
             <>
-              {lastGuess.tier !== null ? (
-                <>
-                  <TierBadge tier={lastGuess.tier} points={TIER_POINTS[lastGuess.tier]} size="lg" />
-                  {lastGuess.matched && lastGuess.matched.toLowerCase() !== lastGuess.typed.toLowerCase() && (
-                    <p className="text-lavender/70 text-sm text-center" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                      autocorrected → <span className="text-star">{lastGuess.matched}</span>
-                    </p>
-                  )}
-                  {lastGuess.matched && lastGuess.matched.toLowerCase() === lastGuess.typed.toLowerCase() && (
-                    <p className="text-star text-lg text-center" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                      ✓ {lastGuess.matched}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <div className="border-2 border-wrong rounded-xl px-8 py-6 text-center">
-                  <p className="font-pixel text-wrong text-xs mb-2">NOT ON OUR LIST</p>
-                  {lastGuess.typed ? (
-                    <p className="text-lavender text-base" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                      &ldquo;{lastGuess.typed}&rdquo;
-                    </p>
-                  ) : (
-                    <p className="text-lavender/50 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                      time&apos;s up
-                    </p>
-                  )}
-                </div>
+              <p
+                className="text-lavender/50 text-center px-4"
+                style={{ fontFamily: 'var(--font-pixelify)', fontSize: 'clamp(13px, 3.5vw, 17px)' }}
+              >
+                {prompt.text}
+              </p>
+
+              {answerDisplay && (
+                <p
+                  className="font-pixel text-star text-center"
+                  style={{ fontSize: 'clamp(18px, 5vw, 24px)' }}
+                >
+                  {answerDisplay}
+                </p>
               )}
 
-              {/* Running score */}
-              <div className="bg-grape/60 border border-royal rounded-xl px-8 py-3 text-center">
-                <p className="font-pixel text-[9px] text-lavender/60 uppercase mb-1">score so far</p>
-                <p className="font-pixel text-butter text-2xl tabular-nums">
-                  {runningScore}<span className="text-lavender/50 text-base"> / {(step + 1) * 100}</span>
-                </p>
+              {lastGuess.tier !== null ? (
+                <TierBadge tier={lastGuess.tier} points={TIER_POINTS[lastGuess.tier]} size="lg" />
+              ) : (
+                <p className="font-pixel text-wrong text-base">missed</p>
+              )}
+
+              <div
+                className="border-t border-b border-royal/50 px-8 py-3 text-center w-full max-w-sm"
+                style={{ background: 'rgba(46, 18, 87, 0.3)' }}
+              >
+                <p className="font-pixel text-xs text-lavender/60 uppercase mb-1">score so far</p>
+                <p className="font-pixel text-butter text-2xl tabular-nums">{runningScore}</p>
               </div>
 
               <button
                 onClick={nextQuestion}
-                className="w-full bg-butter text-midnight font-pixel text-xs py-3 rounded-lg hover:bg-cream transition-colors active:scale-95 mt-2"
+                className="w-full max-w-sm bg-butter text-midnight font-pixel text-sm py-3 hover:bg-cream transition-colors btn-3d-butter"
               >
-                {gameFinished ? 'SEE RESULTS →' : 'NEXT QUESTION →'}
+                {gameFinished ? 'SEE RESULTS' : 'NEXT QUESTION'}
               </button>
             </>
           )}

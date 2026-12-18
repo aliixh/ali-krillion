@@ -1,29 +1,28 @@
 'use client';
 
 interface Props {
-  buckets: number[];     // 7 counts: 0-99, 100-199, …, 600-700
-  myBucket: number;      // 0-6
+  buckets: number[];
+  myBucket: number;
   percentile: number | null;
 }
 
 export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
   const W = 340;
-  const H = 140;
-  const PAD_L = 10;
-  const PAD_R = 10;
-  const PAD_T = 36; // room for YOU label
-  const PAD_B = 22; // room for x-axis labels
+  const H = 120;
+  const PAD_L = 12;
+  const PAD_R = 12;
+  const PAD_T = 28;
+  const PAD_B = 20;
 
   const graphW = W - PAD_L - PAD_R;
   const graphH = H - PAD_T - PAD_B;
-  const barW = graphW / 7;
+  const segW = graphW / 7;
 
   const maxCount = Math.max(...buckets, 1);
-  const heights = buckets.map(c => Math.max((c / maxCount) * graphH, c > 0 ? 4 : 0));
+  const heights = buckets.map(c => (c / maxCount) * graphH);
 
-  // Smooth curve through bar-top centers (Catmull-Rom → cubic bezier)
   const pts = heights.map((h, i) => ({
-    x: PAD_L + (i + 0.5) * barW,
+    x: PAD_L + (i + 0.5) * segW,
     y: PAD_T + graphH - h,
   }));
 
@@ -46,13 +45,13 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
 
   const linePath = curvePath();
   const baseline = PAD_T + graphH;
+
   const fillPath = linePath
     ? `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baseline} L ${pts[0].x.toFixed(1)} ${baseline} Z`
     : '';
 
   const labels = ['0', '100', '200', '300', '400', '500', '600+'];
-  const myX = PAD_L + (myBucket + 0.5) * barW;
-  const myBarTop = PAD_T + graphH - heights[myBucket];
+  const myX = PAD_L + (myBucket + 0.5) * segW;
 
   return (
     <svg
@@ -60,65 +59,49 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
       className="w-full max-w-xs mx-auto block"
       aria-label="Score distribution graph"
     >
-      {/* Area fill */}
+      {/* Filled area */}
       {fillPath && (
-        <path d={fillPath} fill="#B79CFF" fillOpacity={0.08} />
+        <path d={fillPath} fill="#5B2A9E" fillOpacity={0.55} />
       )}
-
-      {/* Bars */}
-      {heights.map((h, i) => {
-        const isMe = i === myBucket;
-        const x = PAD_L + i * barW;
-        return (
-          <rect
-            key={i}
-            x={x + 3}
-            y={PAD_T + graphH - h}
-            width={barW - 6}
-            height={h}
-            rx={3}
-            fill={isMe ? '#FFD447' : '#5B2A9E'}
-            fillOpacity={isMe ? 1 : 0.55}
-          />
-        );
-      })}
 
       {/* Smooth curve */}
       {linePath && (
         <path
           d={linePath}
           stroke="#B79CFF"
-          strokeWidth={1.5}
+          strokeWidth={2}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
-          opacity={0.7}
         />
       )}
 
-      {/* YOU indicator */}
+      {/* Vertical YOU line */}
       <line
-        x1={myX}
-        y1={myBarTop - 2}
-        x2={myX}
-        y2={myBarTop - 10}
+        x1={myX} y1={PAD_T}
+        x2={myX} y2={baseline}
         stroke="#FFD447"
-        strokeWidth={1.5}
+        strokeWidth={2}
         strokeLinecap="round"
+        strokeDasharray="3 2"
       />
+
+      {/* YOU label above line */}
       <text
         x={myX}
-        y={myBarTop - 14}
+        y={PAD_T - 6}
         textAnchor="middle"
         fill="#FFD447"
         style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 7 }}
       >
         YOU
       </text>
+
+      {/* Percentile */}
       {percentile !== null && (
         <text
           x={W / 2}
-          y={15}
+          y={12}
           textAnchor="middle"
           fill="#B79CFF"
           fillOpacity={0.7}
@@ -130,21 +113,19 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
 
       {/* Baseline */}
       <line
-        x1={PAD_L}
-        y1={baseline}
-        x2={W - PAD_R}
-        y2={baseline}
+        x1={PAD_L} y1={baseline}
+        x2={W - PAD_R} y2={baseline}
         stroke="#5B2A9E"
         strokeWidth={1}
-        opacity={0.4}
+        opacity={0.6}
       />
 
       {/* X-axis labels */}
       {labels.map((lbl, i) => (
         <text
           key={i}
-          x={PAD_L + (i + 0.5) * barW}
-          y={H - 5}
+          x={PAD_L + (i + 0.5) * segW}
+          y={H - 4}
           textAnchor="middle"
           fill="#B79CFF"
           fillOpacity={0.5}

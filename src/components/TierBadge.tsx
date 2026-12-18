@@ -1,4 +1,55 @@
+import type { ReactNode } from 'react';
 import { Tier, TIER_NAMES, TIER_POINTS, TIER_COLORS } from '@/lib/types';
+
+const TIER_ICONS: Record<Tier, ReactNode> = {
+  1: (
+    // Crown — 3 spikes
+    <svg viewBox="0 0 12 9" width="14" height="11" style={{ imageRendering: 'pixelated', display: 'block' }}>
+      <rect x="0" y="1" width="2" height="5" fill="currentColor" />
+      <rect x="5" y="0" width="2" height="6" fill="currentColor" />
+      <rect x="10" y="1" width="2" height="5" fill="currentColor" />
+      <rect x="0" y="6" width="12" height="3" fill="currentColor" />
+    </svg>
+  ),
+  2: (
+    // Music note
+    <svg viewBox="0 0 9 11" width="10" height="12" style={{ imageRendering: 'pixelated', display: 'block' }}>
+      <rect x="4" y="0" width="5" height="2" fill="currentColor" />
+      <rect x="4" y="0" width="2" height="8" fill="currentColor" />
+      <rect x="0" y="7" width="5" height="4" fill="currentColor" />
+    </svg>
+  ),
+  3: (
+    // Vinyl record
+    <svg viewBox="0 0 11 11" width="12" height="12" style={{ imageRendering: 'pixelated', display: 'block' }}>
+      <rect x="2" y="0" width="7" height="2" fill="currentColor" />
+      <rect x="0" y="2" width="11" height="7" fill="currentColor" />
+      <rect x="2" y="9" width="7" height="2" fill="currentColor" />
+      <rect x="4" y="4" width="3" height="3" fill="#140A26" />
+    </svg>
+  ),
+  4: (
+    // Diamond
+    <svg viewBox="0 0 11 11" width="12" height="12" style={{ imageRendering: 'pixelated', display: 'block' }}>
+      <rect x="4" y="0" width="3" height="2" fill="currentColor" />
+      <rect x="2" y="2" width="7" height="2" fill="currentColor" />
+      <rect x="0" y="4" width="11" height="2" fill="currentColor" />
+      <rect x="2" y="6" width="7" height="2" fill="currentColor" />
+      <rect x="4" y="8" width="3" height="2" fill="currentColor" />
+    </svg>
+  ),
+  5: (
+    // 4-point star / sparkle
+    <svg viewBox="0 0 11 11" width="12" height="12" style={{ imageRendering: 'pixelated', display: 'block' }}>
+      <rect x="4" y="0" width="3" height="11" fill="currentColor" />
+      <rect x="0" y="4" width="11" height="3" fill="currentColor" />
+      <rect x="2" y="2" width="2" height="2" fill="currentColor" />
+      <rect x="7" y="2" width="2" height="2" fill="currentColor" />
+      <rect x="2" y="7" width="2" height="2" fill="currentColor" />
+      <rect x="7" y="7" width="2" height="2" fill="currentColor" />
+    </svg>
+  ),
+};
 
 interface Props {
   tier: Tier;
@@ -11,14 +62,18 @@ export default function TierBadge({ tier, points, size = 'md' }: Props) {
   const isLegendary = tier === 5;
 
   const padding = size === 'sm' ? 'px-2 py-1' : size === 'lg' ? 'px-8 py-5' : 'px-4 py-3';
-  const labelSize = size === 'sm' ? 'text-[8px]' : size === 'lg' ? 'text-xs' : 'text-[10px]';
+  const labelSize = size === 'sm' ? 'text-[11px]' : size === 'lg' ? 'text-sm' : 'text-xs';
   const scoreSize = size === 'sm' ? 'text-sm' : size === 'lg' ? 'text-4xl' : 'text-2xl';
+  const iconScale = size === 'sm' ? 0.9 : size === 'lg' ? 1.8 : 1.3;
 
   return (
     <div
-      className={`inline-flex flex-col items-center gap-1 border-2 rounded-xl ${padding} ${isLegendary ? 'animate-pulse' : ''}`}
-      style={{ borderColor: color, backgroundColor: color + '1A' }}
+      className={`inline-flex flex-col items-center gap-1.5 border-2 ${padding} ${isLegendary ? 'animate-pulse' : ''}`}
+      style={{ borderColor: color, backgroundColor: color + '1A', color }}
     >
+      <div style={{ transform: `scale(${iconScale})`, transformOrigin: 'center' }}>
+        {TIER_ICONS[tier]}
+      </div>
       <span className={`font-pixel uppercase tracking-wide ${labelSize}`} style={{ color }}>
         {TIER_NAMES[tier]}
       </span>
