@@ -195,9 +195,10 @@ function PlayPage() {
       const data = await res.json() as { matched: string | null };
 
       if (data.matched && !isVisuallyIdentical(trimmed, data.matched)) {
-        // Show suggestion — wait for second Enter
+        // Show suggestion — wait for second Enter; keep focus so Enter works immediately
         setSuggestion(data.matched);
         setPendingTyped(typed);
+        setTimeout(() => inputRef.current?.focus(), 0);
       } else {
         submitAnswer(typed);
       }
