@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Purple Hour palette */
+  --color-midnight: #140A26;
+  --color-grape: #2E1257;
+  --color-royal: #5B2A9E;
+  --color-lavender: #B79CFF;
+  --color-butter: #FFD447;
+  --color-cream: #FFF3B0;
+  --color-star: #FBF7FF;
+  --color-wrong: #FF5C7A;
+
+  /* Fonts */
+  --font-pixel: var(--font-press-start);
+  --font-body: var(--font-pixelify);
+}
+
+@keyframes timer-shrink {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.25s ease-out forwards;
+}
+
+body {
+  background-color: #140A26;
+  color: #FBF7FF;
+}
+
+/* Keep pixel art crisp when scaled */
+img.pixel {
+  image-rendering: pixelated;
+}
+
+/* Respect reduce-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
