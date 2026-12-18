@@ -197,17 +197,28 @@ function ResultsPage() {
                       <p className="text-lavender/60 text-base truncate" style={{ fontFamily: 'var(--font-pixelify)' }}>
                         {prompt.text}
                       </p>
-                      <p className="text-star text-lg font-medium mt-0.5" style={{ fontFamily: 'var(--font-pixelify)' }}>
-                        {displayAnswer ?? <span className="text-lavender/40 italic text-base">timed out</span>}
+                      <p
+                        className="text-lg font-medium mt-0.5"
+                        style={{
+                          fontFamily: 'var(--font-pixelify)',
+                          color: g?.tier ? TIER_COLORS[g.tier as Tier] : g?.typedText ? '#FF5C7A' : 'rgba(183,156,255,0.4)',
+                        }}
+                      >
+                        {displayAnswer ?? <span className="italic text-base" style={{ color: 'rgba(183,156,255,0.3)' }}>timed out</span>}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {g?.tier !== null && g?.tier !== undefined ? (
-                        <TierBadge tier={g.tier as Tier} points={g.points} size="sm" />
+                        <TierBadge tier={g.tier as Tier} points={g.points} horizontal />
                       ) : (
-                        <span className="font-pixel text-xs text-wrong/50">missed</span>
+                        <span className="font-pixel text-xs" style={{ color: '#FF5C7A80' }}>missed</span>
                       )}
-                      <span className="font-pixel text-xs text-lavender/50 ml-1">{isOpen ? '▲' : '▼'}</span>
+                      <span
+                        className="font-pixel text-xs text-lavender/40"
+                        style={{ display: 'inline-block', transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
+                      >
+                        ⌄
+                      </span>
                     </div>
                   </button>
 

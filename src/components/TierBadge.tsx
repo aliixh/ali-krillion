@@ -55,11 +55,28 @@ interface Props {
   tier: Tier;
   points: number;
   size?: 'sm' | 'md' | 'lg';
+  horizontal?: boolean;
 }
 
-export default function TierBadge({ tier, points, size = 'md' }: Props) {
+export default function TierBadge({ tier, points, size = 'md', horizontal = false }: Props) {
   const color = TIER_COLORS[tier];
   const isLegendary = tier === 5;
+
+  if (horizontal) {
+    return (
+      <div
+        className={`inline-flex items-center gap-2 border px-2.5 py-1 ${isLegendary ? 'animate-pulse' : ''}`}
+        style={{ borderColor: color + '70', backgroundColor: color + '18', color }}
+      >
+        <div style={{ transform: 'scale(0.85)', transformOrigin: 'center', display: 'flex' }}>
+          {TIER_ICONS[tier]}
+        </div>
+        <span className="font-pixel text-[11px] uppercase whitespace-nowrap" style={{ color }}>
+          {TIER_NAMES[tier]} +{points}
+        </span>
+      </div>
+    );
+  }
 
   const padding = size === 'sm' ? 'px-2 py-1' : size === 'lg' ? 'px-8 py-5' : 'px-4 py-3';
   const labelSize = size === 'sm' ? 'text-[11px]' : size === 'lg' ? 'text-sm' : 'text-xs';

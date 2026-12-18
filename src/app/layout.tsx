@@ -3,6 +3,7 @@ import { Press_Start_2P, Pixelify_Sans, Bitcount_Grid_Double } from 'next/font/g
 import './globals.css';
 import PixelBackground from '@/components/PixelBackground';
 import CursorGlow from '@/components/CursorGlow';
+import BackgroundMusic from '@/components/BackgroundMusic';
 
 const pressStart = Press_Start_2P({
   weight: '400',
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full bg-midnight text-star antialiased" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
         <PixelBackground />
         <CursorGlow />
+        <BackgroundMusic />
         <div className="relative min-h-full" style={{ zIndex: 1 }}>
           {children}
         </div>
