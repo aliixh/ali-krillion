@@ -26,6 +26,8 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
     y: Math.min(PAD_T + graphH - h, PAD_T + graphH),
   }));
 
+  const baseline = PAD_T + graphH;
+
   function curvePath(): string {
     if (pts.length < 2) return '';
     let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
@@ -44,7 +46,6 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
   }
 
   const linePath = curvePath();
-  const baseline = PAD_T + graphH;
 
   const fillPath = linePath
     ? `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baseline} L ${pts[0].x.toFixed(1)} ${baseline} Z`
