@@ -4,6 +4,7 @@ import { Answer, GuessResult, TIER_POINTS, Tier } from './types';
 function normalize(text: string): string {
   return text
     .toLowerCase()
+    .replace(/\s*&\s*/g, ' and ') // & ↔ and
     .replace(/-/g, '')            // remove hyphens so Ji-min = Jimin
     .replace(/[.,!?'"():]/g, ' ')
     .replace(/\s+/g, ' ')

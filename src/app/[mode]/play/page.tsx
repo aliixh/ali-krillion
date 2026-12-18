@@ -21,6 +21,12 @@ interface DayData {
   prompts: PromptInfo[];
 }
 
+// Returns true if the only differences are casing, hyphens, or whitespace
+function isVisuallyIdentical(typed: string, matched: string): boolean {
+  const simplify = (s: string) => s.toLowerCase().replace(/[-\s]/g, '');
+  return simplify(typed.trim()) === simplify(matched);
+}
+
 export default function PlayPageWrapper() {
   return (
     <Suspense fallback={<div className="min-h-screen" />}>
@@ -41,11 +47,18 @@ function PlayPage() {
   const [step, setStep] = useState(0);
   const [input, setInput] = useState('');
   const [showing, setShowing] = useState<'loading' | 'prompt' | 'feedback' | 'error'>('loading');
+  // swipePhase: null = static, 'out' = old content leaving, 'in' = new content entering
+  const [swipePhase, setSwipePhase] = useState<null | 'out' | 'in'>(null);
   const [lastGuess, setLastGuess] = useState<GuessResult | null>(null);
   const [timerKey, setTimerKey] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [runningScore, setRunningScore] = useState(0);
   const [gameFinished, setGameFinished] = useState(false);
+
+  // Autocorrect suggestion state
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+  const [pendingTyped, setPendingTyped] = useState('');
+  const [suggestionLoading, setSuggestionLoading] = useState(false);
 
   const stepRef = useRef(0);
   const playIdRef = useRef<string | null>(null);
@@ -105,6 +118,7 @@ function PlayPage() {
   const submitAnswer = useCallback(
     async (typed: string) => {
       clearTimeout(autoSubmitRef.current);
+      setSuggestion(null);
 
       const currentStep = stepRef.current;
       const currentDayData = dayDataRef.current;
@@ -155,20 +169,66 @@ function PlayPage() {
     []
   );
 
+  // Check for autocorrect suggestion before committing to the server
+  const handleFirstSubmit = useCallback(async (typed: string) => {
+    const trimmed = typed.trim();
+    if (!trimmed) {
+      submitAnswer(typed);
+      return;
+    }
+
+    const currentDayData = dayDataRef.current;
+    const currentStep = stepRef.current;
+    if (!currentDayData) { submitAnswer(typed); return; }
+
+    const prompt = currentDayData.prompts[currentStep];
+
+    setSuggestionLoading(true);
+    try {
+      const res = await fetch('/api/guess/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ promptId: prompt.id, typedText: trimmed }),
+      });
+      const data = await res.json() as { matched: string | null };
+
+      if (data.matched && !isVisuallyIdentical(trimmed, data.matched)) {
+        // Show suggestion — wait for second Enter
+        setSuggestion(data.matched);
+        setPendingTyped(typed);
+      } else {
+        submitAnswer(typed);
+      }
+    } catch {
+      submitAnswer(typed);
+    } finally {
+      setSuggestionLoading(false);
+    }
+  }, [submitAnswer]);
+
   const nextQuestion = useCallback(() => {
     if (gameFinished) {
       router.push(`/${mode}/results`);
       return;
     }
-    inputValueRef.current = '';
-    setStep(s => s + 1);
-    setInput('');
-    setTimerKey(k => k + 1);
-    setShowing('prompt');
-    setTimeout(() => inputRef.current?.focus(), 50);
+
+    // Swipe up: old feedback slides out, then new prompt slides in
+    setSwipePhase('out');
+    setTimeout(() => {
+      inputValueRef.current = '';
+      setStep(s => s + 1);
+      setInput('');
+      setTimerKey(k => k + 1);
+      setShowing('prompt');
+      setSwipePhase('in');
+      setTimeout(() => {
+        setSwipePhase(null);
+        inputRef.current?.focus();
+      }, 250);
+    }, 220);
   }, [gameFinished, mode, router]);
 
-  // Auto-submit when timer runs out — passes whatever was typed
+  // Auto-submit when timer runs out — bypass suggestion check
   useEffect(() => {
     if (showing !== 'prompt') return;
     autoSubmitRef.current = setTimeout(() => submitAnswer(inputValueRef.current), PROMPT_MS);
@@ -178,6 +238,16 @@ function PlayPage() {
   useEffect(() => {
     if (showing === 'prompt') inputRef.current?.focus();
   }, [step, showing]);
+
+  // Enter on feedback screen advances to next question
+  useEffect(() => {
+    if (showing !== 'feedback') return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Enter' && lastGuess !== null) nextQuestion();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showing, lastGuess, nextQuestion]);
 
   const modeLabel = mode === 'bts' ? 'BTS' : 'K-POP';
   const totalPrompts = dayData?.prompts.length ?? 7;
@@ -205,20 +275,25 @@ function PlayPage() {
     );
   }
 
-  // What to display as the player's answer in feedback
   const answerDisplay = lastGuess
     ? (lastGuess.matched ?? (lastGuess.typed || null))
     : null;
 
+  const contentClass = swipePhase === 'out'
+    ? 'animate-swipe-up-out'
+    : swipePhase === 'in'
+    ? 'animate-swipe-up-in'
+    : '';
+
   return (
     <main className="min-h-screen text-star flex flex-col px-5 pt-4 pb-6">
-      {/* Header: mode left, running score right */}
+      {/* Header */}
       <header className="flex justify-between items-center mb-3">
         <span className="font-pixel text-xs text-lavender/70 uppercase tracking-widest">{modeLabel}</span>
         <span className="font-pixel text-butter text-base tabular-nums">{runningScore}</span>
       </header>
 
-      {/* Timer — full width */}
+      {/* Timer */}
       {showing === 'prompt'
         ? <TimerBar key={timerKey} durationMs={PROMPT_MS} />
         : <div className="w-full h-2 bg-royal/20 rounded-full" />
@@ -240,9 +315,9 @@ function PlayPage() {
         ))}
       </div>
 
-      {/* Prompt mode: question fills space, input pinned to bottom */}
+      {/* Prompt mode */}
       {showing === 'prompt' && (
-        <>
+        <div className={`flex-1 flex flex-col ${contentClass}`}>
           <div className="flex-1 flex items-center justify-center py-10 px-2">
             <p
               className="font-pixel text-butter text-center leading-loose w-full"
@@ -254,39 +329,70 @@ function PlayPage() {
           <div className="w-full max-w-lg mx-auto">
             <form
               className="flex flex-col gap-3"
-              onSubmit={e => { e.preventDefault(); submitAnswer(input); }}
+              onSubmit={e => {
+                e.preventDefault();
+                if (suggestion) {
+                  // Second Enter — confirm autocorrect
+                  const typed = pendingTyped;
+                  setSuggestion(null);
+                  submitAnswer(typed);
+                } else {
+                  handleFirstSubmit(input);
+                }
+              }}
             >
-              <input
-                key={step}
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={e => {
-                  setInput(e.target.value);
-                  inputValueRef.current = e.target.value;
-                }}
-                placeholder="Type your answer…"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="words"
-                spellCheck={false}
-                className="w-full bg-grape/80 border-2 border-royal text-star text-lg px-4 py-3 focus:outline-none focus:border-butter placeholder:text-lavender/40 transition-colors"
-                style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
-              />
+              {/* Autocorrect suggestion popup */}
+              <div className="relative">
+                {suggestion && (
+                  <div
+                    className="absolute bottom-full left-0 right-0 mb-2 px-4 py-2.5 border border-butter/50 flex items-center justify-between gap-3 animate-suggestion-in"
+                    style={{ background: 'rgba(46, 18, 87, 0.95)', backdropFilter: 'blur(8px)' }}
+                  >
+                    <span className="font-pixel text-butter text-xs truncate">→ {suggestion}</span>
+                    <span className="font-pixel text-lavender/50 text-[9px] shrink-0">ENTER to confirm</span>
+                  </div>
+                )}
+                <input
+                  key={step}
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={e => {
+                    setInput(e.target.value);
+                    inputValueRef.current = e.target.value;
+                    if (suggestion) setSuggestion(null); // dismiss on any typing
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Escape' && suggestion) {
+                      e.preventDefault();
+                      setSuggestion(null);
+                    }
+                  }}
+                  placeholder="Type your answer…"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="words"
+                  spellCheck={false}
+                  disabled={suggestionLoading}
+                  className="w-full bg-grape/80 border-2 border-royal text-star text-lg px-4 py-3 focus:outline-none focus:border-butter placeholder:text-lavender/40 transition-colors"
+                  style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+                />
+              </div>
               <button
                 type="submit"
-                className="w-full bg-butter text-midnight font-pixel text-sm py-3 hover:bg-cream transition-colors btn-3d-butter"
+                disabled={suggestionLoading}
+                className="w-full bg-butter text-midnight font-pixel text-sm py-3 hover:bg-cream transition-colors btn-3d-butter disabled:opacity-50"
               >
-                SUBMIT
+                {suggestionLoading ? '…' : suggestion ? 'CONFIRM' : 'SUBMIT'}
               </button>
             </form>
           </div>
-        </>
+        </div>
       )}
 
-      {/* Feedback mode: everything centered in the middle */}
+      {/* Feedback mode */}
       {showing === 'feedback' && (
-        <div className="flex-1 flex flex-col items-center justify-center gap-5 px-4 animate-fade-in">
+        <div className={`flex-1 flex flex-col items-center justify-center gap-5 px-4 ${contentClass || 'animate-fade-in'}`}>
           {lastGuess === null ? (
             <p className="font-pixel text-lavender text-sm animate-pulse">CHECKING…</p>
           ) : (
@@ -327,6 +433,8 @@ function PlayPage() {
               >
                 {gameFinished ? 'SEE RESULTS' : 'NEXT QUESTION'}
               </button>
+
+              <p className="font-pixel text-[9px] text-lavender/30">press ENTER to continue</p>
             </>
           )}
         </div>
