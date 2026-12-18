@@ -59,9 +59,15 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
       className="w-full max-w-xs mx-auto block"
       aria-label="Score distribution graph"
     >
+      <defs>
+        <clipPath id="graph-area">
+          <rect x={PAD_L} y={PAD_T} width={graphW} height={graphH} />
+        </clipPath>
+      </defs>
+
       {/* Filled area */}
       {fillPath && (
-        <path d={fillPath} fill="#5B2A9E" fillOpacity={0.55} />
+        <path d={fillPath} fill="#5B2A9E" fillOpacity={0.55} clipPath="url(#graph-area)" />
       )}
 
       {/* Smooth curve */}
@@ -73,6 +79,7 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
+          clipPath="url(#graph-area)"
         />
       )}
 

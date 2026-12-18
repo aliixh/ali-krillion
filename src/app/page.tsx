@@ -150,6 +150,34 @@ export default function Home() {
         >
           HOW TO PLAY
         </button>
+
+        {/* TODO: REMOVE BEFORE PUBLISHING — debug reset */}
+        <div className="flex gap-2 mt-2">
+          {(['bts', 'kpop'] as const).map(mode => (
+            <button
+              key={mode}
+              onClick={async () => {
+                const pid = localStorage.getItem('stanillion_player_id');
+                if (!pid) { alert('No player ID found'); return; }
+                const res = await fetch('/api/admin/reset-play', {
+                  method: 'DELETE',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ mode, playerId: pid }),
+                });
+                if (res.ok) {
+                  if (mode === 'bts') setPlayedBts(false);
+                  else setPlayedKpop(false);
+                  alert(`Reset ${mode.toUpperCase()} — ready to replay`);
+                } else {
+                  alert('Reset failed: ' + (await res.text()));
+                }
+              }}
+              className="font-pixel text-[9px] border border-wrong/30 text-wrong/40 px-2 py-1 hover:border-wrong/60 hover:text-wrong/60 transition-colors"
+            >
+              ↺ {mode.toUpperCase()}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* How to play modal */}
