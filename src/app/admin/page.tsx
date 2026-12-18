@@ -35,25 +35,26 @@ function statusLabel(status: string | null, date: string): string {
 export default function AdminCalendar() {
   const [year, setYear] = useState(0);
   const [month, setMonth] = useState(0);
+  const [days, setDays] = useState<DayEntry[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setYear(new Date().getFullYear());
     setMonth(new Date().getMonth());
   }, []);
-  const [days, setDays] = useState<DayEntry[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  if (year === 0) return <p className="font-pixel text-lavender text-xs animate-pulse">LOADING…</p>;
-
-  const monthStr = `${year}-${String(month + 1).padStart(2, '0')}`;
+  const monthStr = year === 0 ? '' : `${year}-${String(month + 1).padStart(2, '0')}`;
 
   useEffect(() => {
+    if (!monthStr) return;
     setLoading(true);
     fetch(`/api/admin/days?month=${monthStr}`)
       .then(r => r.json())
       .then((data: DayEntry[]) => { setDays(data); setLoading(false); })
       .catch(() => setLoading(false));
   }, [monthStr]);
+
+  if (year === 0) return <p className="font-pixel text-lavender text-xs animate-pulse">LOADING…</p>;
 
   function prevMonth() {
     if (month === 0) { setMonth(11); setYear(y => y - 1); }

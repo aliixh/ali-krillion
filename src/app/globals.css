@@ -12,13 +12,35 @@
   --color-wrong: #FF5C7A;
 
   /* Fonts */
-  --font-pixel: var(--font-press-start);
+  --font-pixel: var(--font-bitcount), var(--font-press-start), monospace;
   --font-body: var(--font-pixelify);
 }
 
 @keyframes timer-shrink {
   from { transform: scaleX(1); }
   to   { transform: scaleX(0); }
+}
+
+@keyframes twinkle {
+  from { opacity: 0.08; }
+  to   { opacity: 0.9; }
+}
+
+@keyframes float-note {
+  0%   { opacity: 0;   transform: translateY(0)      rotate(-8deg); }
+  12%  { opacity: 0.5; }
+  85%  { opacity: 0.3; }
+  100% { opacity: 0;   transform: translateY(-58vh)  rotate(8deg);  }
+}
+
+@keyframes sway {
+  from { transform: rotate(-11deg); }
+  to   { transform: rotate(11deg);  }
+}
+
+@keyframes idol-float {
+  0%, 100% { transform: translateY(0px);  }
+  50%       { transform: translateY(-6px); }
 }
 
 @keyframes fade-in {

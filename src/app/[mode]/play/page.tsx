@@ -8,7 +8,6 @@ import TimerBar from '@/components/TimerBar';
 import TierBadge from '@/components/TierBadge';
 
 const PROMPT_MS = 25_000;
-const FEEDBACK_MS = 3_500;
 
 interface PromptInfo {
   id: string;
@@ -46,6 +45,7 @@ function PlayPage() {
   const [timerKey, setTimerKey] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [runningScore, setRunningScore] = useState(0);
+  const [gameFinished, setGameFinished] = useState(false);
 
   const stepRef = useRef(0);
   const playIdRef = useRef<string | null>(null);
@@ -116,6 +116,7 @@ function PlayPage() {
 
       const prompt = currentDayData.prompts[currentStep];
 
+      setLastGuess(null);     // show CHECKING… state
       setShowing('feedback');
 
       try {
@@ -146,37 +147,28 @@ function PlayPage() {
         };
         setLastGuess(guess);
         setRunningScore(prev => prev + data.points);
-
-        setTimeout(() => {
-          if (data.finished) {
-            router.push(`/${mode}/results`);
-          } else {
-            const nextStep = currentStep + 1;
-            setStep(nextStep);
-            setInput('');
-            setTimerKey(k => k + 1);
-            setShowing('prompt');
-            setTimeout(() => inputRef.current?.focus(), 50);
-          }
-        }, FEEDBACK_MS);
+        setGameFinished(data.finished);
       } catch {
-        // On network error, show feedback as "not accepted" and move on
         setLastGuess({ typed: typed.trim(), matched: null, tier: null, points: 0 });
-        setTimeout(() => {
-          const nextStep = currentStep + 1;
-          if (nextStep >= (dayDataRef.current?.prompts.length ?? 7)) {
-            router.push(`/${mode}/results`);
-          } else {
-            setStep(nextStep);
-            setInput('');
-            setTimerKey(k => k + 1);
-            setShowing('prompt');
-          }
-        }, FEEDBACK_MS);
+        const isLast = currentStep + 1 >= (dayDataRef.current?.prompts.length ?? 7);
+        setGameFinished(isLast);
       }
     },
     [mode, router, timerKey]
   );
+
+  const nextQuestion = useCallback(() => {
+    if (gameFinished) {
+      router.push(`/${mode}/results`);
+      return;
+    }
+    const nextStep = stepRef.current + 1;
+    setStep(nextStep);
+    setInput('');
+    setTimerKey(k => k + 1);
+    setShowing('prompt');
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }, [gameFinished, mode, router]);
 
   // Auto-submit timer for each prompt
   useEffect(() => {
@@ -223,14 +215,21 @@ function PlayPage() {
         <span className="font-pixel text-[10px] text-lavender">{step + 1} / {totalPrompts}</span>
       </header>
 
-      <TimerBar key={timerKey} durationMs={PROMPT_MS} />
+      {showing === 'prompt'
+        ? <TimerBar key={timerKey} durationMs={PROMPT_MS} />
+        : <div className="w-full max-w-xl h-2 bg-royal/20 rounded-full" />
+      }
 
       <div className="flex gap-2 mt-4">
         {Array.from({ length: totalPrompts }).map((_, i) => (
           <div
             key={i}
             className={`w-2 h-2 rounded-full transition-colors ${
-              i < step ? 'bg-butter' : i === step ? 'bg-lavender' : 'bg-royal/50'
+              i < step || (i === step && showing === 'feedback')
+                ? 'bg-butter'
+                : i === step
+                ? 'bg-lavender'
+                : 'bg-royal/50'
             }`}
           />
         ))}
@@ -281,42 +280,55 @@ function PlayPage() {
 
       {showing === 'feedback' && (
         <div className="w-full max-w-xl flex flex-col items-center gap-5 py-4 animate-fade-in">
-          {lastGuess?.tier !== null && lastGuess?.tier !== undefined ? (
-            <>
-              <TierBadge tier={lastGuess.tier} points={TIER_POINTS[lastGuess.tier]} size="lg" />
-              {lastGuess.matched && lastGuess.matched.toLowerCase() !== lastGuess.typed.toLowerCase() && (
-                <p className="text-lavender/70 text-sm text-center" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                  autocorrected → <span className="text-star">{lastGuess.matched}</span>
-                </p>
-              )}
-              {lastGuess.matched && lastGuess.matched.toLowerCase() === lastGuess.typed.toLowerCase() && (
-                <p className="text-star text-lg text-center" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                  ✓ {lastGuess.matched}
-                </p>
-              )}
-            </>
+          {lastGuess === null ? (
+            <p className="font-pixel text-lavender text-xs animate-pulse mt-6">CHECKING…</p>
           ) : (
-            <div className="border-2 border-wrong rounded-xl px-8 py-6 text-center">
-              <p className="font-pixel text-wrong text-xs mb-2">NOT ON OUR LIST</p>
-              {lastGuess?.typed ? (
-                <p className="text-lavender text-base" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                  &ldquo;{lastGuess.typed}&rdquo;
-                </p>
+            <>
+              {lastGuess.tier !== null ? (
+                <>
+                  <TierBadge tier={lastGuess.tier} points={TIER_POINTS[lastGuess.tier]} size="lg" />
+                  {lastGuess.matched && lastGuess.matched.toLowerCase() !== lastGuess.typed.toLowerCase() && (
+                    <p className="text-lavender/70 text-sm text-center" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+                      autocorrected → <span className="text-star">{lastGuess.matched}</span>
+                    </p>
+                  )}
+                  {lastGuess.matched && lastGuess.matched.toLowerCase() === lastGuess.typed.toLowerCase() && (
+                    <p className="text-star text-lg text-center" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+                      ✓ {lastGuess.matched}
+                    </p>
+                  )}
+                </>
               ) : (
-                <p className="text-lavender/50 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-                  time&apos;s up
-                </p>
+                <div className="border-2 border-wrong rounded-xl px-8 py-6 text-center">
+                  <p className="font-pixel text-wrong text-xs mb-2">NOT ON OUR LIST</p>
+                  {lastGuess.typed ? (
+                    <p className="text-lavender text-base" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+                      &ldquo;{lastGuess.typed}&rdquo;
+                    </p>
+                  ) : (
+                    <p className="text-lavender/50 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+                      time&apos;s up
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
 
-          {/* Running score */}
-          <div className="bg-grape/60 border border-royal rounded-xl px-8 py-3 text-center mt-2">
-            <p className="font-pixel text-[9px] text-lavender/60 uppercase mb-1">score so far</p>
-            <p className="font-pixel text-butter text-2xl tabular-nums">
-              {runningScore}<span className="text-lavender/50 text-base"> / {(step + 1) * 100}</span>
-            </p>
-          </div>
+              {/* Running score */}
+              <div className="bg-grape/60 border border-royal rounded-xl px-8 py-3 text-center">
+                <p className="font-pixel text-[9px] text-lavender/60 uppercase mb-1">score so far</p>
+                <p className="font-pixel text-butter text-2xl tabular-nums">
+                  {runningScore}<span className="text-lavender/50 text-base"> / {(step + 1) * 100}</span>
+                </p>
+              </div>
+
+              <button
+                onClick={nextQuestion}
+                className="w-full bg-butter text-midnight font-pixel text-xs py-3 rounded-lg hover:bg-cream transition-colors active:scale-95 mt-2"
+              >
+                {gameFinished ? 'SEE RESULTS →' : 'NEXT QUESTION →'}
+              </button>
+            </>
+          )}
         </div>
       )}
     </main>

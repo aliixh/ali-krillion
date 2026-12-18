@@ -223,7 +223,7 @@ function ResultsPage() {
                         <span className="font-pixel text-[9px] uppercase" style={{ color: TIER_COLORS[tier] }}>
                           {TIER_NAMES[tier]}
                         </span>
-                        <div className="flex flex-wrap gap-2 mt-2">
+                        <div className="flex flex-col gap-1 mt-2">
                           {tierAnswers.map(a => (
                             <span
                               key={a.id}

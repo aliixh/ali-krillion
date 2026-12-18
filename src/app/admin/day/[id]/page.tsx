@@ -53,6 +53,9 @@ export default function DayEditor() {
   const [importError, setImportError] = useState('');
   const [importSuccess, setImportSuccess] = useState('');
   const [newAnswerInputs, setNewAnswerInputs] = useState<Record<string, Record<number, string>>>({});
+  const [generatingAll, setGeneratingAll] = useState(false);
+  const [generatingPrompt, setGeneratingPrompt] = useState<number | null>(null);
+  const [genError, setGenError] = useState('');
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/days/${id}`);
@@ -166,6 +169,73 @@ export default function DayEditor() {
     setImportSuccess('');
   }
 
+  async function generateForPrompt(position: number) {
+    if (!day) return;
+    const prompt = day.prompts.find(p => p.position === position);
+    if (!prompt?.text.trim()) return;
+    setGenError('');
+    setGeneratingPrompt(position);
+    try {
+      const genRes = await fetch('/api/admin/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ promptText: prompt.text, mode: day.mode }),
+      });
+      const genJson = await genRes.json() as { error?: string };
+      if (!genRes.ok) { setGenError(genJson.error ?? 'Generation failed.'); return; }
+
+      const importRes = await fetch('/api/admin/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dayId: day.id, json: genJson }),
+      });
+      if (!importRes.ok) {
+        const err = await importRes.json() as { error: string };
+        setGenError(err.error);
+        return;
+      }
+      await load();
+    } finally {
+      setGeneratingPrompt(null);
+    }
+  }
+
+  async function generateAll() {
+    if (!day) return;
+    setGenError('');
+    setGeneratingAll(true);
+    const withText = day.prompts.filter(p => p.text.trim());
+    for (const prompt of withText) {
+      setGeneratingPrompt(prompt.position);
+      try {
+        const genRes = await fetch('/api/admin/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ promptText: prompt.text, mode: day.mode }),
+        });
+        const genJson = await genRes.json() as { error?: string };
+        if (!genRes.ok) { setGenError(genJson.error ?? 'Generation failed.'); break; }
+
+        const importRes = await fetch('/api/admin/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dayId: day.id, json: genJson }),
+        });
+        if (!importRes.ok) {
+          const err = await importRes.json() as { error: string };
+          setGenError(err.error);
+          break;
+        }
+      } catch {
+        setGenError('Network error during generation.');
+        break;
+      }
+    }
+    setGeneratingPrompt(null);
+    setGeneratingAll(false);
+    await load();
+  }
+
   async function markReady() {
     if (!day) return;
     const res = await fetch(`/api/admin/days/${day.id}`, {
@@ -213,6 +283,13 @@ export default function DayEditor() {
           {isReady ? 'READY' : 'DRAFT'}
         </span>
         <div className="ml-auto flex gap-2">
+          <button
+            onClick={generateAll}
+            disabled={generatingAll || generatingPrompt !== null}
+            className="font-pixel text-[9px] border border-lavender/60 text-lavender px-3 py-1.5 rounded hover:bg-lavender/10 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {generatingAll ? `✦ GENERATING ${generatingPrompt ?? ''}…` : '✦ GENERATE ALL'}
+          </button>
           {isReady ? (
             <button onClick={markDraft} className="font-pixel text-[9px] border border-wrong/60 text-wrong px-3 py-1.5 rounded hover:bg-wrong/10">
               MARK DRAFT
@@ -231,6 +308,12 @@ export default function DayEditor() {
       </div>
 
       {saving && <p className="font-pixel text-[9px] text-lavender/50 mb-2">Saving…</p>}
+      {genError && (
+        <div className="bg-wrong/10 border border-wrong/40 rounded-lg px-3 py-2 mb-4 flex justify-between items-center">
+          <p className="font-pixel text-[9px] text-wrong">{genError}</p>
+          <button onClick={() => setGenError('')} className="text-wrong/60 hover:text-wrong text-sm">×</button>
+        </div>
+      )}
 
       {/* Import JSON */}
       <div className="bg-grape/40 border border-royal rounded-xl p-4 mb-8">
@@ -260,6 +343,7 @@ export default function DayEditor() {
             key={prompt.position}
             prompt={prompt}
             newAnswerInputs={newAnswerInputs[prompt.id] ?? {}}
+            generating={generatingPrompt === prompt.position}
             onNewAnswerChange={(tier, val) =>
               setNewAnswerInputs(prev => ({
                 ...prev,
@@ -269,6 +353,7 @@ export default function DayEditor() {
             onSaveText={text => savePromptText(prompt.position, text)}
             onAddAnswer={tier => addAnswer(prompt.id, tier)}
             onDeleteAnswer={answerId => deleteAnswer(prompt.id, answerId)}
+            onGenerate={() => generateForPrompt(prompt.position)}
           />
         ))}
       </div>
@@ -279,17 +364,21 @@ export default function DayEditor() {
 function PromptSlot({
   prompt,
   newAnswerInputs,
+  generating,
   onNewAnswerChange,
   onSaveText,
   onAddAnswer,
   onDeleteAnswer,
+  onGenerate,
 }: {
   prompt: Prompt;
   newAnswerInputs: Record<number, string>;
+  generating: boolean;
   onNewAnswerChange: (tier: number, val: string) => void;
   onSaveText: (text: string) => void;
   onAddAnswer: (tier: number) => void;
   onDeleteAnswer: (answerId: string) => void;
+  onGenerate: () => void;
 }) {
   const [text, setText] = useState(prompt.text);
   const [editing, setEditing] = useState(false);
@@ -339,6 +428,15 @@ function PromptSlot({
         }`}>
           {totalAnswers} answers
         </span>
+        {prompt.text.trim() && (
+          <button
+            onClick={onGenerate}
+            disabled={generating}
+            className="shrink-0 font-pixel text-[7px] border border-lavender/40 text-lavender/70 px-2 py-1 rounded hover:border-lavender hover:text-lavender disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {generating ? '✦…' : '✦ AI'}
+          </button>
+        )}
       </div>
 
       {/* Tier columns */}
