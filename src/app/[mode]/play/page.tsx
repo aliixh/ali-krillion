@@ -348,7 +348,7 @@ function PlayPage() {
                     className="absolute bottom-full left-0 right-0 mb-2 px-4 py-2.5 border border-butter/50 flex items-center justify-between gap-3 animate-suggestion-in"
                     style={{ background: 'rgba(46, 18, 87, 0.95)', backdropFilter: 'blur(8px)' }}
                   >
-                    <span className="font-pixel text-butter text-xs truncate">→ {suggestion}</span>
+                    <span className="font-pixel text-xs truncate"><span className="text-lavender/60">did you mean </span><span className="text-butter">{suggestion}</span><span className="text-lavender/60">?</span></span>
                     <span className="font-pixel text-lavender/50 text-[9px] shrink-0">ENTER to confirm</span>
                   </div>
                 )}
