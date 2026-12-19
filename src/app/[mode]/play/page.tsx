@@ -194,11 +194,15 @@ function PlayPage() {
       const res = await fetch('/api/guess/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ promptId: prompt.id, typedText: trimmed }),
+        body: JSON.stringify({ playId: playIdRef.current, promptId: prompt.id, typedText: trimmed }),
       });
-      const data = await res.json() as { matched: string | null };
+      if (!res.ok) { submitAnswer(typed); return; } // can't check: just submit what was typed
+      const data = await res.json() as { matched: string | null; limited?: boolean };
 
-      if (!data.matched) {
+      if (data.limited) {
+        // Out of checks for this prompt: submit what was typed
+        submitAnswer(typed);
+      } else if (!data.matched) {
         // No match — shake and let them try again
         playSound('wrong');
         setShaking(true);

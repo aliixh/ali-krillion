@@ -1391,6 +1391,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      bump_guess_preview: {
+        Args: { p_play_id: string; p_prompt_id: string }
+        Returns: number
+      }
       score_histogram: {
         Args: { p_day_id: string; p_width: number; p_buckets: number }
         Returns: { bucket: number; n: number }[]

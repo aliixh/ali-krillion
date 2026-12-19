@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { Press_Start_2P, VT323, Bitcount_Grid_Double } from 'next/font/google';
 import './globals.css';
 import PixelBackground from '@/components/PixelBackground';
@@ -39,7 +40,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-full bg-midnight text-star antialiased" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
         <PixelBackground />
-        <CursorGlow />
+        {/* CursorGlow reads the page address, which Next.js only knows in the browser: Suspense lets the rest prerender */}
+        <Suspense fallback={null}>
+          <CursorGlow />
+        </Suspense>
         <BackgroundMusic />
         <div className="relative min-h-full" style={{ zIndex: 1 }}>
           {children}
