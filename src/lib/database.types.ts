@@ -1397,6 +1397,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      answer_pick_counts: {
+        Args: { p_day_id: string }
+        Returns: { answer_id: string; n: number }[]
+      }
       bump_typed_miss: {
         Args: { p_prompt_id: string; p_text: string }
         Returns: undefined

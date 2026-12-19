@@ -18,6 +18,7 @@ interface GuessRow {
   matched: string | null;
   tier: number | null;
   points: number;
+  picks?: number | null; // how many players gave this same answer today (including you)
 }
 
 interface AnswerRow {
@@ -25,6 +26,7 @@ interface AnswerRow {
   text: string;
   tier: number;
   aliases: string[];
+  picks?: number; // how many players gave this answer today
 }
 
 interface PromptRow {
@@ -251,6 +253,11 @@ function ResultsPage() {
                       >
                         {displayAnswer ?? <span className="italic text-base" style={{ color: 'rgba(183,156,255,0.3)' }}>timed out</span>}
                       </p>
+                      {g?.picks ? (
+                        <p className="text-lavender text-lg leading-tight" style={{ fontFamily: 'var(--font-vt323)' }}>
+                          {g.picks === 1 ? 'only you said this today!' : `${g.picks} stans said this today`}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {g?.tier !== null && g?.tier !== undefined ? (
@@ -340,7 +347,12 @@ function ResultsPage() {
                                     color: TIER_COLORS[tier],
                                   }}
                                 >
-                                  {a.text}
+                                  <span className="flex justify-between gap-3">
+                                    <span>{a.text}</span>
+                                    {a.picks ? (
+                                      <span className="text-lavender/80 shrink-0">×{a.picks}</span>
+                                    ) : null}
+                                  </span>
                                 </span>
                               ))}
                             </div>

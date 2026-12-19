@@ -72,6 +72,11 @@ export async function GET(req: NextRequest) {
     .eq('day_id', day.id)
     .order('position');
 
+  // How many players picked each accepted answer today.
+  const { data: pickRows } = await supabase.rpc('answer_pick_counts', { p_day_id: day.id });
+  const picks = new Map<string, number>();
+  for (const row of pickRows ?? []) picks.set(row.answer_id, Number(row.n));
+
   // Score curve + percentile, from every finished play today.
   const { buckets, totalFinished, percentile, bucketWidth } = await getScoreDist(day.id, play.total_score);
 
@@ -90,7 +95,11 @@ export async function GET(req: NextRequest) {
       matched: g.answers?.text ?? null,
       tier: g.answers?.tier ?? null,
       points: g.points,
+      picks: g.matched_answer_id ? picks.get(g.matched_answer_id) ?? 1 : null,
     })),
-    prompts: prompts ?? [],
+    prompts: (prompts ?? []).map(p => ({
+      ...p,
+      answers: p.answers.map(a => ({ ...a, picks: picks.get(a.id) ?? 0 })),
+    })),
   });
 }
