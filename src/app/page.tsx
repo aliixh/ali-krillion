@@ -75,7 +75,7 @@ export default function Home() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <main className="min-h-[100dvh] flex flex-col items-center justify-center px-4 py-4">
+    <main className="min-h-[100dvh] flex flex-col items-center justify-center px-4 pb-4 pt-[5rem] sm:pt-4">
       <LeaderboardButton />
       <SuggestBubble />
       <ResetButton />
