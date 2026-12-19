@@ -12,6 +12,11 @@ function normalize(text: string): string {
     .replace(/^the\s+/, '');
 }
 
+// Remove (…) and […] parts, e.g. "HALA HALA (Hearts Awakened, Live Alive) (ATEEZ)" → "HALA HALA"
+function stripBrackets(text: string): string {
+  return text.replace(/\s*[([][^)\]]*[)\]]/g, ' ').trim();
+}
+
 interface SearchItem {
   key: string;
   answer: Answer;
@@ -29,8 +34,21 @@ export function matchAnswer(typed: string, answers: Answer[]): GuessResult {
     ...answer.aliases.map(alias => ({ key: normalize(alias), answer })),
   ]);
 
-  // 1. Exact match after normalization
-  const exact = items.find(item => item.key === normalizedTyped);
+  // Bracket parts are optional: "Mantra (JENNIE)" also accepts "mantra",
+  // "eight(Prod.&Feat. SUGA of BTS)" accepts "eight".
+  const shortItems: SearchItem[] = answers
+    .map(answer => ({ key: normalize(stripBrackets(answer.text)), answer }))
+    .filter(item => item.key && item.key !== normalize(item.answer.text));
+
+  // 1. Exact match after normalization (full names and aliases first)
+  let exact = items.find(item => item.key === normalizedTyped);
+  // 1b. Then the name without its bracket parts. If two answers share it
+  // (e.g. "Butterfly (BTS)" and "Butterfly (LOONA)"), pick the more common one.
+  if (!exact) {
+    exact = shortItems
+      .filter(item => item.key === normalizedTyped)
+      .sort((a, b) => a.answer.tier - b.answer.tier)[0];
+  }
   if (exact) {
     return {
       typed,
@@ -44,7 +62,7 @@ export function matchAnswer(typed: string, answers: Answer[]): GuessResult {
   const len = normalizedTyped.length;
   const threshold = len <= 2 ? 0.0 : len <= 4 ? 0.1 : len <= 8 ? 0.2 : 0.3;
 
-  const fuse = new Fuse(items, {
+  const fuse = new Fuse([...items, ...shortItems], {
     keys: ['key'],
     threshold,
     distance: 100,
