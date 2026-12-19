@@ -40,7 +40,7 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { dayId } = await params;
-  const body = await req.json() as { status?: string; day_number?: number };
+  const body = await req.json() as { status?: string; day_number?: number; date?: string };
   const supabase = createServerClient();
 
   const { data, error } = await supabase

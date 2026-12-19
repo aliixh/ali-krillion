@@ -7,6 +7,7 @@ interface BankEntry {
   mode: 'bts' | 'kpop';
   text: string;
   used: boolean;
+  source: 'admin' | 'player';
   created_at: string;
 }
 
@@ -14,6 +15,7 @@ export default function PromptBank() {
   const [entries, setEntries] = useState<BankEntry[]>([]);
   const [filter, setFilter] = useState<'all' | 'bts' | 'kpop'>('all');
   const [hideUsed, setHideUsed] = useState(false);
+  const [playerOnly, setPlayerOnly] = useState(false);
   const [newMode, setNewMode] = useState<'bts' | 'kpop'>('bts');
   const [newText, setNewText] = useState('');
   const [loading, setLoading] = useState(true);
@@ -55,13 +57,27 @@ export default function PromptBank() {
     }
   }
 
+  const playerCount = entries.filter(e => e.source === 'player' && !e.used).length;
   const filtered = entries
     .filter(e => filter === 'all' || e.mode === filter)
-    .filter(e => !hideUsed || !e.used);
+    .filter(e => !hideUsed || !e.used)
+    .filter(e => !playerOnly || e.source === 'player')
+    .sort((a, b) => {
+      if (a.source === 'player' && b.source !== 'player') return -1;
+      if (a.source !== 'player' && b.source === 'player') return 1;
+      return 0;
+    });
 
   return (
     <div className="max-w-2xl">
-      <h1 className="font-pixel text-butter text-sm mb-6">PROMPT BANK</h1>
+      <div className="flex items-center gap-4 mb-6">
+        <h1 className="font-pixel text-butter text-sm">PROMPT BANK</h1>
+        {playerCount > 0 && (
+          <span className="font-pixel text-xs px-2 py-1 border border-butter/60 text-butter bg-butter/10">
+            {playerCount} player suggestion{playerCount !== 1 ? 's' : ''}
+          </span>
+        )}
+      </div>
 
       {/* Add new */}
       <div className="bg-grape/40 border border-royal rounded-xl p-4 mb-6 flex flex-col gap-3">
@@ -107,11 +123,19 @@ export default function PromptBank() {
         ))}
         <button
           onClick={() => setHideUsed(h => !h)}
-          className={`font-pixel text-[9px] px-3 py-1.5 rounded border transition-colors ml-auto ${
+          className={`font-pixel text-[9px] px-3 py-1.5 rounded border transition-colors ${
             hideUsed ? 'bg-royal text-star border-royal' : 'border-royal/40 text-lavender/50'
           }`}
         >
           {hideUsed ? 'SHOW USED' : 'HIDE USED'}
+        </button>
+        <button
+          onClick={() => setPlayerOnly(p => !p)}
+          className={`font-pixel text-[9px] px-3 py-1.5 rounded border transition-colors ml-auto ${
+            playerOnly ? 'bg-butter/20 text-butter border-butter/60' : 'border-royal/40 text-lavender/50'
+          }`}
+        >
+          {playerOnly ? '★ PLAYER ONLY' : '★ PLAYER'}
         </button>
       </div>
 
@@ -133,6 +157,11 @@ export default function PromptBank() {
               <span className={`font-pixel text-[8px] shrink-0 ${e.mode === 'bts' ? 'text-lavender' : 'text-butter'}`}>
                 {e.mode.toUpperCase()}
               </span>
+              {e.source === 'player' && (
+                <span className="font-pixel text-[7px] px-1.5 py-0.5 border border-butter/50 text-butter/70 bg-butter/10 shrink-0">
+                  PLAYER
+                </span>
+              )}
               <span className="flex-1 text-sm text-star" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
                 {e.text}
               </span>

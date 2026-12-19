@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
+import { PROMPTS_PER_DAY } from '@/lib/game-config';
 
 function todayPT(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -84,16 +85,16 @@ export async function GET(req: NextRequest) {
       ? Math.round(((lowerScores ?? 0) / totalFinished) * 100)
       : null;
 
-  // Score histogram: 7 buckets 0–99, 100–199, … 600–700
+  // Score histogram: one 100-point bucket per prompt (0–99, 100–199, … up to MAX_SCORE)
   const { data: allScores } = await supabase
     .from('plays')
     .select('total_score')
     .eq('day_id', day.id)
     .not('finished_at', 'is', null);
 
-  const buckets = [0, 0, 0, 0, 0, 0, 0];
+  const buckets: number[] = Array(PROMPTS_PER_DAY).fill(0);
   for (const p of allScores ?? []) {
-    const i = Math.min(Math.floor(p.total_score / 100), 6);
+    const i = Math.min(Math.floor(p.total_score / 100), PROMPTS_PER_DAY - 1);
     buckets[i]++;
   }
 

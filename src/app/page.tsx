@@ -29,6 +29,12 @@ export default function Home() {
   const [dayNumber, setDayNumber] = useState<number | null>(null);
   const [showHowTo, setShowHowTo] = useState(false);
   const [buttonsReady, setButtonsReady] = useState(false);
+  // Is a "ready" day set for today? (false = on hiatus for that mode)
+  const [availBts, setAvailBts] = useState(true);
+  const [availKpop, setAvailKpop] = useState(true);
+  const [suggestMode, setSuggestMode] = useState<'bts' | 'kpop'>('bts');
+  const [suggestText, setSuggestText] = useState('');
+  const [suggestState, setSuggestState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
 
   useEffect(() => {
     getOrCreatePlayerId();
@@ -48,10 +54,13 @@ export default function Home() {
           if (data.finished) setPlayedKpop(true);
         }),
         fetch('/api/today?mode=bts').then(async res => {
-          if (!res.ok) return;
+          if (!res.ok) { setAvailBts(false); return; }
           const data = await res.json();
           setDayNumber(dn => dn ?? (data.dayNumber ?? 1));
-        }),
+        }).catch(() => setAvailBts(false)),
+        fetch('/api/today?mode=kpop').then(res => {
+          if (!res.ok) setAvailKpop(false);
+        }).catch(() => setAvailKpop(false)),
       ]);
       setButtonsReady(true);
     }
@@ -109,7 +118,23 @@ export default function Home() {
             </>
           ) : (
             <>
-              {playedBts ? (
+              {(!availBts || !availKpop) && (
+                <p
+                  className="text-center text-cream text-lg leading-snug px-2"
+                  style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+                >
+                  hi friends! i am on hiatus rn :( keep checking back, i&apos;ll be back soon!
+                </p>
+              )}
+
+              {!availBts ? (
+                <div
+                  aria-disabled="true"
+                  className="w-full border-2 border-royal/40 text-lavender/40 font-pixel text-sm py-5 text-center cursor-not-allowed select-none"
+                >
+                  STANILLION: BTS
+                </div>
+              ) : playedBts ? (
                 <Link
                   href="/bts/results"
                   className="w-full border-2 border-butter text-butter font-pixel text-sm py-5 text-center hover:bg-butter/10 transition-colors block btn-3d"
@@ -125,7 +150,14 @@ export default function Home() {
                 </Link>
               )}
 
-              {playedKpop ? (
+              {!availKpop ? (
+                <div
+                  aria-disabled="true"
+                  className="w-full border-2 border-royal/40 text-lavender/40 font-pixel text-sm py-5 text-center cursor-not-allowed select-none"
+                >
+                  STANILLION: K-POP
+                </div>
+              ) : playedKpop ? (
                 <Link
                   href="/kpop/results"
                   className="w-full border-2 border-lavender text-lavender font-pixel text-sm py-5 text-center hover:bg-lavender/10 transition-colors block btn-3d"
@@ -150,6 +182,73 @@ export default function Home() {
         >
           HOW TO PLAY
         </button>
+
+        {/* Suggest a question */}
+        <div
+          className="w-full px-4 py-4 border-t border-b border-royal/40"
+          style={{
+            background: 'rgba(46, 18, 87, 0.2)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+          }}
+        >
+          <p className="font-pixel text-[9px] text-lavender/60 uppercase tracking-widest mb-2 text-center">
+            Suggest a question
+          </p>
+          {suggestState === 'done' ? (
+            <p className="text-butter text-sm text-center" style={{ fontFamily: 'var(--font-pixelify)' }}>
+              Thanks! We&apos;ll consider it 💜
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2 justify-center">
+                {(['bts', 'kpop'] as const).map(m => (
+                  <button
+                    key={m}
+                    onClick={() => setSuggestMode(m)}
+                    className="font-pixel text-[9px] px-3 py-1.5 border transition-colors"
+                    style={{
+                      borderColor: suggestMode === m ? '#B79CFF' : 'rgba(91,42,158,0.4)',
+                      color: suggestMode === m ? '#B79CFF' : 'rgba(183,156,255,0.5)',
+                      background: suggestMode === m ? 'rgba(183,156,255,0.12)' : 'transparent',
+                    }}
+                  >
+                    {m === 'bts' ? 'BTS' : 'K-POP'}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={suggestText}
+                  onChange={e => { setSuggestText(e.target.value); setSuggestState('idle'); }}
+                  onKeyDown={e => { if (e.key === 'Enter') { if (!suggestText.trim()) return; setSuggestState('sending'); fetch('/api/suggest-prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: suggestMode, text: suggestText.trim() }) }).then(r => setSuggestState(r.ok ? 'done' : 'error')).catch(() => setSuggestState('error')); } }}
+                  placeholder="Name a BTS song from…"
+                  maxLength={300}
+                  className="flex-1 border-b border-royal/60 bg-transparent text-star text-sm px-2 py-1.5 placeholder:text-lavender/30 focus:outline-none focus:border-lavender transition-colors"
+                  style={{ fontFamily: 'var(--font-pixelify)' }}
+                />
+                <button
+                  onClick={() => {
+                    if (!suggestText.trim()) return;
+                    setSuggestState('sending');
+                    fetch('/api/suggest-prompt', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ mode: suggestMode, text: suggestText.trim() }),
+                    }).then(r => setSuggestState(r.ok ? 'done' : 'error')).catch(() => setSuggestState('error'));
+                  }}
+                  disabled={!suggestText.trim() || suggestState === 'sending'}
+                  className="font-pixel text-[9px] px-3 py-1.5 border border-lavender/40 text-lavender hover:bg-lavender/10 disabled:opacity-30 transition-colors shrink-0"
+                >
+                  {suggestState === 'sending' ? '…' : 'SEND'}
+                </button>
+              </div>
+              {suggestState === 'error' && (
+                <p className="font-pixel text-[9px] text-wrong text-center">Couldn&apos;t send — try again.</p>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* TODO: REMOVE BEFORE PUBLISHING — debug reset */}
         <div className="flex gap-2 mt-2">
@@ -198,13 +297,13 @@ export default function Home() {
           >
             <p className="font-pixel text-butter text-sm mb-6">HOW TO PLAY</p>
             <div className="space-y-4 text-left" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
-              <p className="text-star text-base">7 prompts. 25 seconds each.</p>
+              <p className="text-star text-base">5 prompts. 25 seconds each.</p>
               <p className="text-star text-base">
                 Type any correct answer — but{' '}
                 <span className="text-butter">rarer answers score more points.</span>
               </p>
               <p className="text-star text-base">
-                A perfect score is <span className="text-butter">700 points</span> = 700,000 streams.
+                A perfect score is <span className="text-butter">500 points</span> = 500,000 streams.
               </p>
               <p className="text-star text-base">Spelling mistakes are forgiven. No hints.</p>
             </div>

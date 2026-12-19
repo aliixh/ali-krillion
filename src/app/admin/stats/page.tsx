@@ -84,7 +84,7 @@ export default function StatsPage() {
             </div>
             <div className="bg-grape/40 border border-royal rounded-xl p-4 text-center">
               <p className="font-pixel text-butter text-2xl">{stats.avgScore}</p>
-              <p className="font-pixel text-[9px] text-lavender mt-1">AVG SCORE / 700</p>
+              <p className="font-pixel text-[9px] text-lavender mt-1">AVG SCORE / 500</p>
             </div>
           </div>
 

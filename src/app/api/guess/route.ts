@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
 import { matchAnswer } from '@/lib/matching';
 import { Answer, Tier, TIER_POINTS } from '@/lib/types';
+import { PROMPTS_PER_DAY } from '@/lib/game-config';
 
 export async function POST(req: NextRequest) {
   const { playId, promptId, typedText, promptStartedAt, timeTakenMs } =
@@ -63,7 +64,13 @@ export async function POST(req: NextRequest) {
     .select('id', { count: 'exact', head: true })
     .eq('play_id', playId);
 
-  const totalPrompts = 7;
+  // Finish when every prompt of this play's day has a guess (works for 5- and older 7-prompt days)
+  const { data: playRow } = await supabase.from('plays').select('day_id').eq('id', playId).single();
+  const { count: promptCount } = await supabase
+    .from('prompts')
+    .select('id', { count: 'exact', head: true })
+    .eq('day_id', playRow?.day_id ?? '');
+  const totalPrompts = promptCount || PROMPTS_PER_DAY;
   if ((guessCount ?? 0) >= totalPrompts) {
     // Sum up all points and mark play finished
     const { data: allGuesses } = await supabase

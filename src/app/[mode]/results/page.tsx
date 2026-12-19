@@ -63,6 +63,9 @@ function ResultsPage() {
   const [activeTiers, setActiveTiers] = useState<Record<number, Tier | null>>({});
   const [countdown, setCountdown] = useState('--:--:--');
   const [error, setError] = useState('');
+  const [suggestMode, setSuggestMode] = useState<'bts' | 'kpop'>('bts');
+  const [suggestText, setSuggestText] = useState('');
+  const [suggestState, setSuggestState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
 
   useEffect(() => {
     async function load() {
@@ -113,6 +116,17 @@ function ResultsPage() {
   }
 
   const { totalScore, percentile, scoreBuckets, totalFinished, guesses, prompts, dayNumber } = data;
+
+  async function submitSuggestion() {
+    if (!suggestText.trim()) return;
+    setSuggestState('sending');
+    const res = await fetch('/api/suggest-prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: suggestMode, text: suggestText.trim() }),
+    });
+    setSuggestState(res.ok ? 'done' : 'error');
+  }
   const streams = totalScore * 1000;
   const modeLabel = mode === 'bts' ? 'BTS' : 'K-POP';
 
@@ -316,6 +330,65 @@ function ResultsPage() {
               );
             })}
           </div>
+        </div>
+
+        {/* Suggest a question */}
+        <div
+          className="px-4 py-5 mb-6 border-t border-b border-royal/40"
+          style={{
+            background: 'rgba(46, 18, 87, 0.2)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+          }}
+        >
+          <p className="font-pixel text-xs text-lavender/70 uppercase tracking-widest mb-3">
+            Suggest a question
+          </p>
+          {suggestState === 'done' ? (
+            <p className="text-butter text-base text-center py-2" style={{ fontFamily: 'var(--font-pixelify)' }}>
+              Thanks! We&apos;ll consider it 💜
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                {(['bts', 'kpop'] as const).map(m => (
+                  <button
+                    key={m}
+                    onClick={() => setSuggestMode(m)}
+                    className="font-pixel text-[10px] px-3 py-1.5 border transition-colors"
+                    style={{
+                      borderColor: suggestMode === m ? '#B79CFF' : 'rgba(91,42,158,0.4)',
+                      color: suggestMode === m ? '#B79CFF' : 'rgba(183,156,255,0.5)',
+                      background: suggestMode === m ? 'rgba(183,156,255,0.12)' : 'transparent',
+                    }}
+                  >
+                    {m === 'bts' ? 'BTS' : 'K-POP'}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={suggestText}
+                  onChange={e => { setSuggestText(e.target.value); setSuggestState('idle'); }}
+                  onKeyDown={e => { if (e.key === 'Enter') submitSuggestion(); }}
+                  placeholder="Name a BTS song from…"
+                  maxLength={300}
+                  className="flex-1 border-b border-royal/60 bg-transparent text-star text-base px-2 py-2 placeholder:text-lavender/30 focus:outline-none focus:border-lavender transition-colors"
+                  style={{ fontFamily: 'var(--font-pixelify)' }}
+                />
+                <button
+                  onClick={submitSuggestion}
+                  disabled={!suggestText.trim() || suggestState === 'sending'}
+                  className="font-pixel text-[10px] px-4 py-2 border border-lavender/40 text-lavender hover:bg-lavender/10 disabled:opacity-30 transition-colors shrink-0"
+                >
+                  {suggestState === 'sending' ? '…' : 'SEND'}
+                </button>
+              </div>
+              {suggestState === 'error' && (
+                <p className="font-pixel text-xs text-wrong">Couldn&apos;t send — try again.</p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Come back tomorrow */}

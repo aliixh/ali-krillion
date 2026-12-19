@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface DayEntry {
   id: string;
@@ -18,10 +18,10 @@ function todayPT(): string {
 function statusColor(status: string | null, date: string): string {
   if (!status) return 'border-royal/40 text-lavender/30 bg-transparent';
   const today = todayPT();
-  if (date < today) return 'bg-midnight border-lavender/20 text-lavender/40';
+  if (date < today) return 'bg-midnight/60 border-lavender/20 text-lavender/40';
   if (date === today) return status === 'ready' ? 'bg-butter/20 border-butter text-butter' : 'bg-wrong/10 border-wrong text-wrong';
-  if (status === 'ready') return 'bg-royal/40 border-lavender text-lavender';
-  return 'border-royal/60 text-lavender/60 bg-transparent';
+  if (status === 'ready') return 'bg-royal/30 border-lavender text-lavender';
+  return 'border-royal/50 text-lavender/60 bg-transparent';
 }
 
 function statusLabel(status: string | null, date: string): string {
@@ -37,6 +37,9 @@ export default function AdminCalendar() {
   const [month, setMonth] = useState(0);
   const [days, setDays] = useState<DayEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [draggedDay, setDraggedDay] = useState<DayEntry | null>(null);
+  const [dragOverDate, setDragOverDate] = useState<string | null>(null);
+  const dragRef = useRef<DayEntry | null>(null);
 
   useEffect(() => {
     setYear(new Date().getFullYear());
@@ -54,7 +57,7 @@ export default function AdminCalendar() {
       .catch(() => setLoading(false));
   }, [monthStr]);
 
-  if (year === 0) return <p className="font-pixel text-lavender text-xs animate-pulse">LOADING…</p>;
+  if (year === 0) return <p className="text-lavender text-sm animate-pulse">Loading…</p>;
 
   function prevMonth() {
     if (month === 0) { setMonth(11); setYear(y => y - 1); }
@@ -65,9 +68,8 @@ export default function AdminCalendar() {
     else setMonth(m => m + 1);
   }
 
-  // Build calendar grid
   const firstDay = new Date(year, month, 1);
-  const startOffset = (firstDay.getDay() + 6) % 7; // Mon=0
+  const startOffset = (firstDay.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
   const cells: (number | null)[] = [
@@ -96,27 +98,45 @@ export default function AdminCalendar() {
     }
   }
 
+  async function moveDay(dayId: string, newDate: string) {
+    // Optimistic update
+    setDays(prev => prev.map(d => d.id === dayId ? { ...d, date: newDate } : d));
+    const res = await fetch(`/api/admin/days/${dayId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: newDate }),
+    });
+    if (!res.ok) {
+      // Revert: reload
+      setLoading(true);
+      fetch(`/api/admin/days?month=${monthStr}`)
+        .then(r => r.json())
+        .then((data: DayEntry[]) => { setDays(data); setLoading(false); })
+        .catch(() => setLoading(false));
+    }
+  }
+
   const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
   return (
     <div>
       {/* Month nav */}
       <div className="flex items-center gap-4 mb-6">
-        <button onClick={prevMonth} className="font-pixel text-xs text-lavender hover:text-butter px-3 py-1">◀</button>
-        <h1 className="font-pixel text-butter text-sm">{monthNames[month]} {year}</h1>
-        <button onClick={nextMonth} className="font-pixel text-xs text-lavender hover:text-butter px-3 py-1">▶</button>
+        <button onClick={prevMonth} className="text-lavender hover:text-butter px-3 py-1 text-lg">◀</button>
+        <h1 className="text-butter text-xl font-semibold">{monthNames[month]} {year}</h1>
+        <button onClick={nextMonth} className="text-lavender hover:text-butter px-3 py-1 text-lg">▶</button>
       </div>
 
       {/* Day-of-week headers */}
-      <div className="grid grid-cols-7 gap-1 mb-1">
+      <div className="grid grid-cols-7 gap-1 mb-1 border-b border-royal/30 pb-2">
         {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => (
-          <div key={d} className="font-pixel text-[8px] text-lavender/50 text-center py-1">{d}</div>
+          <div key={d} className="text-sm text-lavender/60 text-center py-1 font-medium">{d}</div>
         ))}
       </div>
 
       {/* Calendar grid */}
       {loading ? (
-        <p className="font-pixel text-lavender text-xs animate-pulse py-8 text-center">LOADING…</p>
+        <p className="text-lavender text-sm animate-pulse py-8 text-center">Loading…</p>
       ) : (
         <div className="grid grid-cols-7 gap-1">
           {cells.map((day, idx) => {
@@ -131,47 +151,97 @@ export default function AdminCalendar() {
               return d.toLocaleDateString('en-CA');
             })();
             const needsAttention = isNearFuture && (!bts || bts.status !== 'ready' || !kpop || kpop.status !== 'ready');
+            const isDragTarget = dragOverDate === date && draggedDay && (
+              (draggedDay.mode === 'bts' && !bts) ||
+              (draggedDay.mode === 'kpop' && !kpop)
+            );
 
             return (
               <div
                 key={idx}
-                className={`rounded-lg border p-1.5 min-h-[72px] ${
-                  isToday ? 'border-butter/60 bg-grape/60' :
+                className={`border-t border-b p-3 min-h-[110px] transition-colors ${
+                  isDragTarget ? 'bg-lavender/10 border-lavender/60' :
+                  isToday ? 'border-butter/50 bg-butter/5' :
                   needsAttention ? 'border-wrong/40 bg-wrong/5' :
-                  'border-royal/20 bg-grape/20'
+                  'border-royal/20 bg-midnight/30'
                 }`}
+                onDragOver={e => {
+                  if (!dragRef.current) return;
+                  const mode = dragRef.current.mode;
+                  const hasConflict = mode === 'bts' ? !!bts : !!kpop;
+                  if (!hasConflict) {
+                    e.preventDefault();
+                    setDragOverDate(date);
+                  }
+                }}
+                onDragLeave={() => setDragOverDate(null)}
+                onDrop={e => {
+                  e.preventDefault();
+                  setDragOverDate(null);
+                  if (!dragRef.current) return;
+                  const d = dragRef.current;
+                  if (d.date !== date) moveDay(d.id, date);
+                  dragRef.current = null;
+                  setDraggedDay(null);
+                }}
               >
-                <span className={`font-pixel text-[8px] block mb-1 ${isToday ? 'text-butter' : 'text-lavender/50'}`}>
+                <span className={`text-sm font-medium block mb-2 ${isToday ? 'text-butter' : 'text-lavender/60'}`}>
                   {day}
                 </span>
+
                 {/* BTS row */}
                 {bts ? (
-                  <Link
-                    href={`/admin/day/${bts.id}`}
-                    className={`block text-[7px] font-pixel px-1 py-0.5 rounded border mb-0.5 truncate ${statusColor(bts.status, date)}`}
+                  <div
+                    draggable
+                    onDragStart={e => {
+                      dragRef.current = bts;
+                      setDraggedDay(bts);
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onDragEnd={() => { dragRef.current = null; setDraggedDay(null); setDragOverDate(null); }}
+                    className="cursor-grab active:cursor-grabbing mb-1.5"
                   >
-                    BTS {statusLabel(bts.status, date)}
-                  </Link>
+                    <Link
+                      href={`/admin/day/${bts.id}`}
+                      onClick={e => draggedDay && e.preventDefault()}
+                      className={`block text-xs px-2 py-1.5 border ${statusColor(bts.status, date)}`}
+                    >
+                      BTS {statusLabel(bts.status, date)}
+                    </Link>
+                  </div>
                 ) : (
                   <button
                     onClick={() => createDay(day, 'bts')}
-                    className="block w-full text-[7px] font-pixel px-1 py-0.5 rounded border border-dashed border-royal/30 text-royal/40 hover:border-lavender/60 hover:text-lavender/60 mb-0.5"
+                    className="block w-full text-xs px-2 py-1.5 border-t border-b border-dashed border-royal/30 text-royal/40 hover:border-lavender/60 hover:text-lavender/60 mb-1.5"
                   >
                     + BTS
                   </button>
                 )}
+
                 {/* K-pop row */}
                 {kpop ? (
-                  <Link
-                    href={`/admin/day/${kpop.id}`}
-                    className={`block text-[7px] font-pixel px-1 py-0.5 rounded border truncate ${statusColor(kpop.status, date)}`}
+                  <div
+                    draggable
+                    onDragStart={e => {
+                      dragRef.current = kpop;
+                      setDraggedDay(kpop);
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onDragEnd={() => { dragRef.current = null; setDraggedDay(null); setDragOverDate(null); }}
+                    className="cursor-grab active:cursor-grabbing"
                   >
-                    KP {statusLabel(kpop.status, date)}
-                  </Link>
+                    <Link
+                      href={`/admin/day/${kpop.id}`}
+                      onClick={e => draggedDay && e.preventDefault()}
+                      className={`block text-xs px-2 py-1.5 border ${statusColor(kpop.status, date)}`}
+                    >
+                      K-POP {statusLabel(kpop.status, date)}
+                    </Link>
+                  </div>
                 ) : (
                   <button
                     onClick={() => createDay(day, 'kpop')}
-                    className="block w-full text-[7px] font-pixel px-1 py-0.5 rounded border border-dashed border-royal/30 text-royal/40 hover:border-lavender/60 hover:text-lavender/60"
+                    className="block w-full text-xs px-2 py-1.5 border-t border-b border-dashed border-royal/30 text-royal/40 hover:border-lavender/60 hover:text-lavender/60"
                   >
                     + K-POP
                   </button>
@@ -182,17 +252,17 @@ export default function AdminCalendar() {
         </div>
       )}
 
-      <div className="mt-4 flex gap-4 text-[9px] font-pixel">
-        <span className="text-lavender/40">grey=past</span>
-        <span className="text-lavender/60">outline=draft</span>
-        <span className="text-lavender">purple=ready</span>
-        <span className="text-butter">yellow=live</span>
-        <span className="text-wrong">red=needs attention</span>
+      <div className="mt-6 flex gap-4 text-sm border-t border-royal/20 pt-4">
+        <span className="text-lavender/40">grey = past</span>
+        <span className="text-lavender/60">outline = draft</span>
+        <span className="text-lavender">purple = ready</span>
+        <span className="text-butter">yellow = live today</span>
+        <span className="text-wrong">red = needs attention</span>
       </div>
 
-      {/* TODO: REMOVE BEFORE PUBLISHING — debug only */}
+      {/* Debug reset */}
       <div className="mt-8 border-t border-wrong/20 pt-4">
-        <p className="font-pixel text-[9px] text-wrong/50 mb-2">DEBUG — remove before publish</p>
+        <p className="text-xs text-wrong/50 mb-2">DEBUG — remove before publish</p>
         <div className="flex gap-2">
           {(['bts', 'kpop'] as const).map(mode => (
             <button
@@ -205,12 +275,12 @@ export default function AdminCalendar() {
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ mode, playerId: pid }),
                 });
-                if (res.ok) alert(`Reset ${mode.toUpperCase()} play — you can replay today`);
+                if (res.ok) alert(`Reset ${mode.toUpperCase()} play`);
                 else alert('Failed: ' + (await res.text()));
               }}
-              className="font-pixel text-[9px] border border-wrong/40 text-wrong/60 px-3 py-1.5 hover:border-wrong hover:text-wrong transition-colors"
+              className="text-xs border-t border-b border-wrong/40 text-wrong/60 px-3 py-1.5 hover:border-wrong hover:text-wrong transition-colors"
             >
-              ↺ Reset {mode.toUpperCase()} play
+              ↺ Reset {mode.toUpperCase()}
             </button>
           ))}
         </div>

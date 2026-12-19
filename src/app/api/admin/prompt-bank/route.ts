@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
 
   let query = supabase
     .from('prompt_bank')
-    .select('id, mode, text, used, created_at')
+    .select('id, mode, text, used, source, created_at')
     .order('created_at', { ascending: false });
 
   if (mode === 'bts' || mode === 'kpop') {

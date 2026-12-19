@@ -16,7 +16,7 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
 
   const graphW = W - PAD_L - PAD_R;
   const graphH = H - PAD_T - PAD_B;
-  const segW = graphW / 7;
+  const segW = graphW / buckets.length;
 
   const maxCount = Math.max(...buckets, 1);
   const heights = buckets.map(c => (c / maxCount) * graphH);
@@ -51,7 +51,7 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
     ? `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baseline} L ${pts[0].x.toFixed(1)} ${baseline} Z`
     : '';
 
-  const labels = ['0', '100', '200', '300', '400', '500', '600+'];
+  const labels = buckets.map((_, i) => (i === buckets.length - 1 ? `${i * 100}+` : `${i * 100}`));
   const myX = PAD_L + (myBucket + 0.5) * segW;
 
   return (
