@@ -86,6 +86,24 @@ function DayEditor() {
     return () => { window.removeEventListener('focus', refresh); clearInterval(timer); };
   }, [load]);
 
+  const todayPT = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  const [unpublished, setUnpublished] = useState(false);
+
+  // After any edit to a scheduled (Ready, future) day, put it back to Draft so the changes
+  // wait for you to press MARK READY again. A day that is live today stays live (players are mid-game).
+  async function afterEdit() {
+    if (!day || day.status !== 'ready' || day.date <= todayPT) return;
+    const res = await fetch(`/api/admin/days/${day.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'draft' }),
+    });
+    if (res.ok) {
+      setDay(prev => prev ? { ...prev, status: 'draft' } : prev);
+      setUnpublished(true);
+    }
+  }
+
   async function savePromptText(position: number, text: string) {
     if (!day || !text.trim()) return;
     setSaving(true);
@@ -105,6 +123,7 @@ function DayEditor() {
           ),
         };
       });
+      await afterEdit();
     }
     setSaving(false);
   }
@@ -132,6 +151,7 @@ function DayEditor() {
         ...prev,
         [promptId]: { ...(prev[promptId] ?? {}), [tier]: '' },
       }));
+      await afterEdit();
     }
   }
 
@@ -149,6 +169,7 @@ function DayEditor() {
           ),
         };
       });
+      await afterEdit();
     }
   }
 
@@ -172,6 +193,7 @@ function DayEditor() {
       body: JSON.stringify({ answerId, ...updates }),
     });
     if (!res.ok) await load(); // revert on failure
+    else await afterEdit();
   }
 
   async function handleImport() {
@@ -190,6 +212,7 @@ function DayEditor() {
     }
     setImportSuccess('Imported! Reloading…');
     setImportJson('');
+    await afterEdit();
     await load();
     setImportSuccess('');
   }
@@ -216,6 +239,7 @@ function DayEditor() {
         const err = await importRes.json() as { error: string };
         setGenError(err.error); return;
       }
+      await afterEdit();
       await load();
     } finally { setGeneratingPrompt(null); }
   }
@@ -246,6 +270,7 @@ function DayEditor() {
       } catch { setGenError('Network error during generation.'); break; }
     }
     setGeneratingPrompt(null); setGeneratingAll(false);
+    await afterEdit();
     await load();
   }
 
@@ -256,7 +281,7 @@ function DayEditor() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'ready' }),
     });
-    if (res.ok) setDay(prev => prev ? { ...prev, status: 'ready' } : prev);
+    if (res.ok) { setDay(prev => prev ? { ...prev, status: 'ready' } : prev); setUnpublished(false); }
   }
 
   async function markDraft() {
@@ -275,6 +300,7 @@ function DayEditor() {
   const modeLabel = day.mode === 'bts' ? 'BTS' : 'K-POP';
   const readyCount = day.prompts.filter(p => p.id && p.answers.length >= 3).length;
   const isReady = day.status === 'ready';
+  const isLiveNow = day.date <= todayPT;
 
   return (
     <div className="max-w-5xl">
@@ -289,7 +315,7 @@ function DayEditor() {
         <span className={`font-pixel text-xs px-2 py-1 border ${
           isReady ? 'border-butter text-butter' : 'border-lavender/40 text-lavender/60'
         }`}>
-          {isReady ? 'READY' : 'DRAFT'}
+          {isReady ? (isLiveNow ? 'LIVE NOW' : 'READY') : 'DRAFT'}
         </span>
         <div className="ml-auto flex gap-2">
           <button
@@ -316,6 +342,16 @@ function DayEditor() {
         </div>
       </div>
 
+      {unpublished && !isReady && (
+        <p className="font-pixel text-xs text-butter border border-butter/60 bg-butter/10 px-3 py-2 mb-3">
+          Changes not published yet. Press MARK READY to publish, or this day will not go live.
+        </p>
+      )}
+      {isReady && isLiveNow && (
+        <p className="text-sm text-lavender/80 mb-3">
+          This day is live right now: every edit is saved and used for new guesses straight away.
+        </p>
+      )}
       {saving && <p className="font-pixel text-xs text-lavender/50 mb-2">Saving…</p>}
       {genError && (
         <div className="bg-wrong/10 border-t border-b border-wrong/40 px-3 py-2 mb-4 flex justify-between items-center">
