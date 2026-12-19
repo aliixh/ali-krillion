@@ -1,11 +1,15 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 
 export default function CursorGlow() {
   const glowRef = useRef<HTMLDivElement>(null);
+  // No glow in the admin dashboard
+  const isAdmin = usePathname()?.startsWith('/admin') ?? false;
 
   useEffect(() => {
+    if (isAdmin) return;
     let rafId: number;
     let targetX = -300;
     let targetY = -300;
@@ -33,7 +37,9 @@ export default function CursorGlow() {
       window.removeEventListener('mousemove', onMove);
       cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [isAdmin]);
+
+  if (isAdmin) return null;
 
   return (
     <div
