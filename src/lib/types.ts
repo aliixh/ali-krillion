@@ -9,6 +9,22 @@ export const TIER_NAMES: Record<Tier, string> = {
   5: '1 Monthly Listener',
 };
 
+// BTS mode calls tier 2 "BTSpopper" instead of "Kpoppie".
+export function tierName(tier: Tier, mode?: string): string {
+  return tier === 2 && mode === 'bts' ? 'BTSpopper' : TIER_NAMES[tier];
+}
+
+// One-line description of each tier for the results key.
+export function tierBlurb(tier: Tier, mode?: string): string {
+  switch (tier) {
+    case 1: return 'So mainstream your grandma knows it.';
+    case 2: return `We can tell that you are a ${mode === 'bts' ? 'BTSpopper' : 'Kpoppie'}.`;
+    case 3: return 'Oh, so you are a true fan.';
+    case 4: return 'Literally who, what, when, where, and how??';
+    case 5: return "If this had no fans, you're dead! And so are they...";
+  }
+}
+
 export const TIER_POINTS: Record<Tier, number> = {
   1: 10,
   2: 30,

@@ -4,7 +4,7 @@ import { createServerClient } from '@/lib/supabase-server';
 // Daily leaderboard. Players opt in after finishing a mode by picking a nickname.
 // Each mode has its own board, and a new board starts every day at midnight Pacific.
 
-const TOP_N = 50;
+const TOP_N = 100;
 
 // Words we never show on the public board. Matched anywhere in the nickname, ignoring case and spaces.
 const BLOCKED = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'retard', 'whore', 'slut', 'rape', 'nazi', 'kys'];

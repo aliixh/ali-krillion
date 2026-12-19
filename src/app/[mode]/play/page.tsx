@@ -466,7 +466,7 @@ function PlayPage() {
                 )}
 
                 {lastGuess.tier !== null ? (
-                  <TierBadge tier={lastGuess.tier} points={TIER_POINTS[lastGuess.tier]} size="lg" />
+                  <TierBadge tier={lastGuess.tier} points={TIER_POINTS[lastGuess.tier]} size="lg" mode={mode} />
                 ) : (
                   <p className="font-pixel text-wrong text-xl">missed</p>
                 )}

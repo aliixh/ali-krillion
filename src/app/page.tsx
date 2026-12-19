@@ -251,7 +251,7 @@ export default function Home() {
             </div>
             <div className="mt-6 space-y-1.5" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
               <div className="flex justify-between text-base" style={{ color: '#8C7BA8' }}><span>Gangnam Style</span><span>10 pts</span></div>
-              <div className="flex justify-between text-base" style={{ color: '#B79CFF' }}><span>Kpoppie</span><span>30 pts</span></div>
+              <div className="flex justify-between text-base" style={{ color: '#B79CFF' }}><span>Kpoppie/BTSpopper</span><span>30 pts</span></div>
               <div className="flex justify-between text-base" style={{ color: '#E58CFF' }}><span>Niche B-side</span><span>60 pts</span></div>
               <div className="flex justify-between text-base" style={{ color: '#FFB547' }}><span>Nugu???</span><span>85 pts</span></div>
               <div className="flex justify-between text-base" style={{ color: '#FFD447' }}><span>1 Monthly Listener</span><span>100 pts</span></div>

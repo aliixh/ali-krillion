@@ -61,7 +61,7 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
   }
 
   const joined = !!board?.me;
-  const meInTop = board?.entries.some(e => e.isMe);
+  const meInTop10 = !!board?.me && board.me.rank <= 10;
 
   return (
     <div
@@ -132,7 +132,7 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
 
       {/* The board */}
       {board && board.entries.length > 0 ? (
-        <ol className="flex flex-col">
+        <ol className="flex flex-col overflow-y-auto" style={{ maxHeight: '470px' }}>
           {board.entries.map((e, i) => (
             <li
               key={i}
@@ -158,9 +158,19 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
         </p>
       ) : null}
 
-      {board?.me && !meInTop && (
-        <p className="text-center text-butter text-lg mt-3" style={{ fontFamily: 'var(--font-vt323)' }}>
-          You: #{board.me.rank} · {board.me.nickname} · {board.me.score}
+      {board?.me && !meInTop10 && (
+        <div
+          className="flex items-center gap-3 py-2 px-2 mt-2 border-2 border-butter/70"
+          style={{ fontFamily: 'var(--font-vt323)', background: 'rgba(255, 212, 71, 0.12)' }}
+        >
+          <span className="font-pixel text-sm w-8 text-right text-butter">{board.me.rank}</span>
+          <span className="flex-1 text-lg truncate text-butter">{board.me.nickname} (you)</span>
+          <span className="font-pixel text-sm text-butter tabular-nums">{board.me.score}</span>
+        </div>
+      )}
+      {board && board.entries.length > 10 && (
+        <p className="text-center text-lavender/70 text-base mt-2" style={{ fontFamily: 'var(--font-vt323)' }}>
+          scroll the board to see everyone
         </p>
       )}
     </div>

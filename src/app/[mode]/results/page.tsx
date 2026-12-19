@@ -4,8 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getOrCreatePlayerId } from '@/lib/storage';
-import { TIER_NAMES, TIER_COLORS, Tier } from '@/lib/types';
-import TierBadge from '@/components/TierBadge';
+import { TIER_COLORS, Tier, tierName } from '@/lib/types';
+import TierBadge, { TierKey } from '@/components/TierBadge';
 import ScoreGraph from '@/components/ScoreGraph';
 import Leaderboard from '@/components/Leaderboard';
 
@@ -193,6 +193,9 @@ function ResultsPage() {
           </div>
         )}
 
+        {/* What each tier means */}
+        <TierKey mode={mode} />
+
         {/* Combined: Answers + Reveal */}
         <div className="mb-6">
           <p className="font-pixel text-xs text-lavender uppercase tracking-widest mb-3">Your Answers</p>
@@ -227,7 +230,7 @@ function ResultsPage() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {g?.tier !== null && g?.tier !== undefined ? (
-                        <TierBadge tier={g.tier as Tier} points={g.points} horizontal />
+                        <TierBadge tier={g.tier as Tier} points={g.points} horizontal mode={mode} />
                       ) : (
                         <span className="font-pixel text-xs" style={{ color: '#FF5C7A80' }}>missed</span>
                       )}
@@ -283,7 +286,7 @@ function ResultsPage() {
                                 background: activeTier === tier ? color + '25' : 'transparent',
                               }}
                             >
-                              {TIER_NAMES[tier]}
+                              {tierName(tier, mode)}
                             </button>
                           );
                         })}
@@ -299,7 +302,7 @@ function ResultsPage() {
                         return (
                           <div key={tier} className="mb-4">
                             <span className="font-pixel text-xs uppercase tracking-wide" style={{ color: TIER_COLORS[tier] }}>
-                              {TIER_NAMES[tier]}
+                              {tierName(tier, mode)}
                             </span>
                             <div className="flex flex-col mt-2">
                               {tierAnswers.map(a => (
