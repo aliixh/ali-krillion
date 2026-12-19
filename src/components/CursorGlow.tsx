@@ -25,7 +25,7 @@ export default function CursorGlow() {
       currentX += (targetX - currentX) * 0.12;
       currentY += (targetY - currentY) * 0.12;
       if (glowRef.current) {
-        glowRef.current.style.transform = `translate(${currentX - 110}px, ${currentY - 110}px)`;
+        glowRef.current.style.transform = `translate(${currentX - 70}px, ${currentY - 70}px)`;
       }
       rafId = requestAnimationFrame(animate);
     };
@@ -47,8 +47,8 @@ export default function CursorGlow() {
       className="fixed top-0 left-0 pointer-events-none"
       aria-hidden="true"
       style={{
-        width: 220,
-        height: 220,
+        width: 140,
+        height: 140,
         borderRadius: '50%',
         background: 'radial-gradient(circle, rgba(255,212,71,0.07) 0%, rgba(183,156,255,0.05) 45%, transparent 70%)',
         zIndex: 60,
