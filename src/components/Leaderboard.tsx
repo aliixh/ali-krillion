@@ -78,9 +78,11 @@ export default function Leaderboard({ mode, dayNumber, dayId }: { mode: 'bts' | 
       <p className="font-pixel text-sm text-lavender uppercase tracking-widest mb-1 text-center">
         Today&apos;s {mode === 'bts' ? 'BTS' : 'K-pop'} leaderboard
       </p>
-      <p className="text-center text-lavender/80 text-base mb-4" style={{ fontFamily: 'var(--font-vt323)' }}>
-        {board ? `${board.total} ${board.total === 1 ? 'stan' : 'stans'} joined` : '...'} · resets at midnight
-      </p>
+      {board && (
+        <p className="text-center text-lavender/80 text-base mb-4" style={{ fontFamily: 'var(--font-vt323)' }}>
+          {board.total} {board.total === 1 ? 'stan' : 'stans'} joined · resets at midnight
+        </p>
+      )}
 
       {/* Join prompt */}
       {board && !joined && state !== 'declined' && (

@@ -17,10 +17,15 @@ export default function LeaderboardButton() {
     if (res.ok) setBoard(await res.json());
   }, [mode]);
 
+  // Load right away (and when switching BTS/K-pop) so the board is ready the moment it opens.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetching the board, which then sets state
+    load();
+  }, [load]);
+
   useEffect(() => {
     if (!open) return;
-    /* eslint-disable-next-line react-hooks/set-state-in-effect -- clear the old board while the new one loads */
-    setBoard(null);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh the board when the pop-up opens
     load();
     const id = setInterval(load, 15_000); // keep it fresh while the pop-up is open
     return () => clearInterval(id);
@@ -79,9 +84,11 @@ export default function LeaderboardButton() {
               ))}
             </div>
 
-            <p className="text-center text-lavender/80 text-lg mb-3" style={{ fontFamily: 'var(--font-vt323)' }}>
-              {board ? `${board.total} ${board.total === 1 ? 'stan' : 'stans'} today` : '...'} · resets at midnight
-            </p>
+            {board && (
+              <p className="text-center text-lavender/80 text-lg mb-3" style={{ fontFamily: 'var(--font-vt323)' }}>
+                {board.total} {board.total === 1 ? 'stan' : 'stans'} today · resets at midnight
+              </p>
+            )}
 
             {board && board.entries.length > 0 ? (
               <ol className="flex flex-col overflow-y-auto" style={{ maxHeight: '50vh', overscrollBehavior: 'contain' }}>
