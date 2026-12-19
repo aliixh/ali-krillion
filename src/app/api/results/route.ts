@@ -42,6 +42,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Play not found' }, { status: 404 });
   }
 
+  // Answers stay secret until this player has finished every prompt.
+  if (!play.finished_at) {
+    return NextResponse.json({ finished: false });
+  }
+
   // Load guesses with matched answer info and prompt position
   const { data: guesses } = await supabase
     .from('guesses')
