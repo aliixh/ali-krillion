@@ -384,7 +384,7 @@ function PlayPage() {
                 {prompt.text}
               </p>
               {mode === 'bts' && /\b(song|songs|track|tracks|b-side|single|unreleased|cover|collab)\b/i.test(prompt.text) && (
-                <p className="text-center text-lavender/90 mt-4" style={{ fontFamily: 'var(--font-pixelify)', fontSize: 'clamp(15px, 4vw, 18px)' }}>
+                <p className="text-center text-lavender/90 mt-4" style={{ fontFamily: 'var(--font-vt323)', fontSize: 'clamp(15px, 4vw, 18px)' }}>
                   "BTS songs" = released under the BTS name, not solo work
                 </p>
               )}
@@ -442,7 +442,7 @@ function PlayPage() {
                     autoCapitalize="words"
                     spellCheck={false}
                     className={`w-full bg-grape/80 border-2 text-star text-lg px-4 py-3 focus:outline-none placeholder:text-lavender/40 transition-colors ${shaking ? 'border-wrong animate-shake' : 'border-royal focus:border-butter'}`}
-                    style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+                    style={{ fontFamily: 'var(--font-vt323), monospace' }}
                   />
                 </div>
                 <button
@@ -466,7 +466,7 @@ function PlayPage() {
               <>
                 <p
                   className="text-lavender/90 text-center px-4 leading-snug"
-                  style={{ fontFamily: 'var(--font-pixelify)', fontSize: 'clamp(18px, 5vw, 24px)' }}
+                  style={{ fontFamily: 'var(--font-vt323)', fontSize: 'clamp(18px, 5vw, 24px)' }}
                 >
                   {prompt.text}
                 </p>

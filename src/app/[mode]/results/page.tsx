@@ -161,10 +161,10 @@ function ResultsPage() {
           <p className="font-pixel text-butter" style={{ fontSize: 'clamp(40px, 12vw, 64px)' }}>
             {totalScore}
           </p>
-          <p className="text-lavender mt-1 text-xl" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+          <p className="text-lavender mt-1 text-xl" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
             {streams.toLocaleString()} streams
           </p>
-          <p className="text-star/70 mt-2" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+          <p className="text-star/70 mt-2" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
             {scoreMessage}
           </p>
         </div>
@@ -212,13 +212,13 @@ function ResultsPage() {
                     className="w-full text-left py-4 px-1 flex items-center gap-3 hover:bg-royal/10 transition-colors"
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-lavender/60 text-base truncate" style={{ fontFamily: 'var(--font-pixelify)' }}>
+                      <p className="text-lavender/60 text-base truncate" style={{ fontFamily: 'var(--font-vt323)' }}>
                         {prompt.text}
                       </p>
                       <p
                         className="text-lg font-medium mt-0.5"
                         style={{
-                          fontFamily: 'var(--font-pixelify)',
+                          fontFamily: 'var(--font-vt323)',
                           color: g?.tier ? TIER_COLORS[g.tier as Tier] : g?.typedText ? '#FF5C7A' : 'rgba(183,156,255,0.4)',
                         }}
                       >
@@ -252,7 +252,7 @@ function ResultsPage() {
                         value={searchTerms[i] || ''}
                         onChange={e => setSearchTerms(prev => ({ ...prev, [i]: e.target.value }))}
                         className="w-full border-b border-royal/60 px-2 py-2 text-base text-star placeholder:text-lavender/40 mb-4 focus:outline-none focus:border-lavender transition-colors bg-transparent"
-                        style={{ fontFamily: 'var(--font-pixelify)' }}
+                        style={{ fontFamily: 'var(--font-vt323)' }}
                       />
 
                       {/* Tier tabs */}
@@ -307,7 +307,7 @@ function ResultsPage() {
                                   key={a.id}
                                   className="text-lg py-1.5 border-b"
                                   style={{
-                                    fontFamily: 'var(--font-pixelify)',
+                                    fontFamily: 'var(--font-vt323)',
                                     borderColor: TIER_COLORS[tier] + '25',
                                     color: TIER_COLORS[tier],
                                   }}
@@ -324,7 +324,7 @@ function ResultsPage() {
                         if (activeTier !== null && activeTier !== tier) return true;
                         return prompt.answers.filter(a => a.tier === tier && a.text.toLowerCase().includes(search)).length === 0;
                       }) && (
-                        <p className="text-lavender/50 text-base text-center py-2" style={{ fontFamily: 'var(--font-pixelify)' }}>
+                        <p className="text-lavender/50 text-base text-center py-2" style={{ fontFamily: 'var(--font-vt323)' }}>
                           no matches
                         </p>
                       )}
@@ -349,7 +349,7 @@ function ResultsPage() {
             Suggest a question
           </p>
           {suggestState === 'done' ? (
-            <p className="text-butter text-base text-center py-2" style={{ fontFamily: 'var(--font-pixelify)' }}>
+            <p className="text-butter text-base text-center py-2" style={{ fontFamily: 'var(--font-vt323)' }}>
               Thanks! We&apos;ll consider it 💜
             </p>
           ) : (
@@ -378,7 +378,7 @@ function ResultsPage() {
                   placeholder="Name a BTS song from…"
                   maxLength={300}
                   className="flex-1 border-b border-royal/60 bg-transparent text-star text-base px-2 py-2 placeholder:text-lavender/30 focus:outline-none focus:border-lavender transition-colors"
-                  style={{ fontFamily: 'var(--font-pixelify)' }}
+                  style={{ fontFamily: 'var(--font-vt323)' }}
                 />
                 <button
                   onClick={submitSuggestion}

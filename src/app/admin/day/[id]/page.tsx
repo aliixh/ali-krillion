@@ -334,8 +334,8 @@ function DayEditor() {
           rows={6}
           className="w-full bg-midnight border border-royal text-star text-sm px-3 py-2 rounded-lg font-mono focus:outline-none focus:border-butter resize-none"
         />
-        {importError && <p className="text-wrong text-sm mt-1" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>{importError}</p>}
-        {importSuccess && <p className="text-butter text-sm mt-1" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>{importSuccess}</p>}
+        {importError && <p className="text-wrong text-sm mt-1" style={{ fontFamily: 'var(--font-vt323), monospace' }}>{importError}</p>}
+        {importSuccess && <p className="text-butter text-sm mt-1" style={{ fontFamily: 'var(--font-vt323), monospace' }}>{importSuccess}</p>}
         <button
           onClick={handleImport}
           disabled={!importJson.trim()}
@@ -463,7 +463,7 @@ function PromptSlot({
             onBlur={handleBlur}
             onKeyDown={e => { if (e.key === 'Enter') textRef.current?.blur(); }}
             className="flex-1 bg-midnight border border-butter text-star px-2 py-1 rounded text-sm focus:outline-none"
-            style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+            style={{ fontFamily: 'var(--font-vt323), monospace' }}
             autoFocus
           />
         ) : (
@@ -472,7 +472,7 @@ function PromptSlot({
             className={`flex-1 text-left px-2 py-1 rounded text-sm hover:bg-midnight/50 transition-colors ${
               text ? 'text-star' : 'text-lavender/30 italic'
             }`}
-            style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+            style={{ fontFamily: 'var(--font-vt323), monospace' }}
           >
             {text || 'Click to add prompt text…'}
           </button>
@@ -502,7 +502,7 @@ function PromptSlot({
             onKeyDown={e => { if (e.key === 'Escape') setSearch(''); }}
             placeholder="Search answers…"
             className="flex-1 bg-midnight border border-royal/60 text-star text-sm px-3 py-1.5 rounded focus:outline-none focus:border-butter placeholder:text-lavender/30"
-            style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+            style={{ fontFamily: 'var(--font-vt323), monospace' }}
           />
           {query && (
             <>
@@ -550,7 +550,7 @@ function PromptSlot({
                         backgroundColor: TIER_COLORS[tier] + '18',
                         border: `1px solid ${TIER_COLORS[tier]}50`,
                         color: TIER_COLORS[tier],
-                        fontFamily: 'var(--font-pixelify), sans-serif',
+                        fontFamily: 'var(--font-vt323), monospace',
                         fontSize: '12px',
                       }}
                     >
@@ -566,7 +566,7 @@ function PromptSlot({
                             if (e.key === 'Escape') setEditingAnswer(null);
                           }}
                           className="flex-1 min-w-0 bg-transparent border-none outline-none"
-                          style={{ color: TIER_COLORS[tier], fontFamily: 'var(--font-pixelify), sans-serif', fontSize: '12px' }}
+                          style={{ color: TIER_COLORS[tier], fontFamily: 'var(--font-vt323), monospace', fontSize: '12px' }}
                           onClick={e => e.stopPropagation()}
                         />
                       ) : (
@@ -593,7 +593,7 @@ function PromptSlot({
                     onKeyDown={e => { if (e.key === 'Enter') onAddAnswer(tier); }}
                     placeholder="add…"
                     className="flex-1 min-w-0 bg-midnight border border-royal/40 text-lavender/70 text-xs px-2 py-1 rounded focus:outline-none focus:border-lavender/60 placeholder:text-lavender/20"
-                    style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+                    style={{ fontFamily: 'var(--font-vt323), monospace' }}
                   />
                   <button
                     onClick={() => onAddAnswer(tier)}
@@ -607,7 +607,7 @@ function PromptSlot({
           })}
         </div>
       ) : (
-        <p className="text-lavender/30 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+        <p className="text-lavender/30 text-sm" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
           Save prompt text first to add answers.
         </p>
       )}

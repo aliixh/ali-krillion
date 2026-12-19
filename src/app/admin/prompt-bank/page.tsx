@@ -96,7 +96,7 @@ export default function PromptBank() {
             onKeyDown={e => { if (e.key === 'Enter') addEntry(); }}
             placeholder="Name a BTS song from…"
             className="flex-1 bg-midnight border border-royal text-star px-3 py-2 rounded focus:outline-none focus:border-butter"
-            style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+            style={{ fontFamily: 'var(--font-vt323), monospace' }}
           />
           <button
             onClick={addEntry}
@@ -142,7 +142,7 @@ export default function PromptBank() {
       {loading ? (
         <p className="font-pixel text-lavender text-xs animate-pulse">LOADING…</p>
       ) : filtered.length === 0 ? (
-        <p className="text-lavender/40 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+        <p className="text-lavender/40 text-sm" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
           No prompts yet. Add some above, or ask Claude to fill the bank.
         </p>
       ) : (
@@ -162,7 +162,7 @@ export default function PromptBank() {
                   PLAYER
                 </span>
               )}
-              <span className="flex-1 text-sm text-star" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+              <span className="flex-1 text-sm text-star" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
                 {e.text}
               </span>
               <button

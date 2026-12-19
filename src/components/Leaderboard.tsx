@@ -70,7 +70,7 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
       <p className="font-pixel text-sm text-lavender uppercase tracking-widest mb-1 text-center">
         Today&apos;s {mode === 'bts' ? 'BTS' : 'K-pop'} leaderboard
       </p>
-      <p className="text-center text-lavender/80 text-base mb-4" style={{ fontFamily: 'var(--font-pixelify)' }}>
+      <p className="text-center text-lavender/80 text-base mb-4" style={{ fontFamily: 'var(--font-vt323)' }}>
         {board ? `${board.total} ${board.total === 1 ? 'stan' : 'stans'} joined` : '...'} · resets at midnight
       </p>
 
@@ -79,7 +79,7 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
         <div className="mb-5 text-center">
           {state === 'ask' ? (
             <>
-              <p className="text-star text-xl mb-3" style={{ fontFamily: 'var(--font-pixelify)' }}>
+              <p className="text-star text-xl mb-3" style={{ fontFamily: 'var(--font-vt323)' }}>
                 Want to join today&apos;s leaderboard?
               </p>
               <div className="flex gap-3 justify-center">
@@ -109,7 +109,7 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
                 maxLength={20}
                 placeholder="your nickname"
                 className="w-full bg-grape/80 border-2 border-royal focus:border-butter text-star text-xl px-4 py-3 focus:outline-none placeholder:text-lavender/60"
-                style={{ fontFamily: 'var(--font-pixelify)' }}
+                style={{ fontFamily: 'var(--font-vt323)' }}
               />
               <button
                 type="submit"
@@ -118,7 +118,7 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
               >
                 {state === 'sending' ? '...' : 'JOIN'}
               </button>
-              {error && <p className="text-wrong text-base" style={{ fontFamily: 'var(--font-pixelify)' }}>{error}</p>}
+              {error && <p className="text-wrong text-base" style={{ fontFamily: 'var(--font-vt323)' }}>{error}</p>}
             </form>
           )}
         </div>
@@ -132,7 +132,7 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
               key={i}
               className="flex items-center gap-3 py-2 px-2 border-b border-royal/40"
               style={{
-                fontFamily: 'var(--font-pixelify)',
+                fontFamily: 'var(--font-vt323)',
                 background: e.isMe ? 'rgba(255, 212, 71, 0.12)' : 'transparent',
               }}
             >
@@ -147,13 +147,13 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
           ))}
         </ol>
       ) : board ? (
-        <p className="text-center text-lavender/80 text-lg" style={{ fontFamily: 'var(--font-pixelify)' }}>
+        <p className="text-center text-lavender/80 text-lg" style={{ fontFamily: 'var(--font-vt323)' }}>
           No one yet. Be the first!
         </p>
       ) : null}
 
       {board?.me && !meInTop && (
-        <p className="text-center text-butter text-lg mt-3" style={{ fontFamily: 'var(--font-pixelify)' }}>
+        <p className="text-center text-butter text-lg mt-3" style={{ fontFamily: 'var(--font-vt323)' }}>
           You: #{board.me.rank} · {board.me.nickname} · {board.me.score}
         </p>
       )}

@@ -86,7 +86,7 @@ export default function Home() {
           <h1 className="font-pixel text-butter leading-relaxed tracking-tight" style={{ fontSize: 'clamp(32px, 10vw, 52px)' }}>
             STANILLION
           </h1>
-          <p className="text-lavender text-2xl mt-2" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+          <p className="text-lavender text-2xl mt-2" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
             K-pop daily trivia
           </p>
         </div>
@@ -127,7 +127,7 @@ export default function Home() {
               {(!availBts || !availKpop) && (
                 <p
                   className="text-center text-cream text-xl leading-snug px-2"
-                  style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+                  style={{ fontFamily: 'var(--font-vt323), monospace' }}
                 >
                   hi friends! i am on hiatus rn :( keep checking back, i&apos;ll be back soon!
                 </p>
@@ -202,7 +202,7 @@ export default function Home() {
             Suggest a question
           </p>
           {suggestState === 'done' ? (
-            <p className="text-butter text-lg text-center" style={{ fontFamily: 'var(--font-pixelify)' }}>
+            <p className="text-butter text-lg text-center" style={{ fontFamily: 'var(--font-vt323)' }}>
               Thanks! We&apos;ll consider it 💜
             </p>
           ) : (
@@ -231,7 +231,7 @@ export default function Home() {
                   placeholder="Name a BTS song from…"
                   maxLength={300}
                   className="flex-1 border-b border-lavender/60 bg-transparent text-star text-lg px-2 py-2 placeholder:text-lavender/70 focus:outline-none focus:border-lavender transition-colors"
-                  style={{ fontFamily: 'var(--font-pixelify)' }}
+                  style={{ fontFamily: 'var(--font-vt323)' }}
                 />
                 <button
                   onClick={() => {
@@ -285,7 +285,7 @@ export default function Home() {
         </div>
       </div>
 
-      <footer className="mt-12 text-center text-base text-lavender/80" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+      <footer className="mt-12 text-center text-base text-lavender/80" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
         © 2026 Ali. All rights reserved.
       </footer>
 
@@ -306,14 +306,18 @@ export default function Home() {
             onClick={e => e.stopPropagation()}
           >
             <p className="font-pixel text-butter text-sm mb-6">HOW TO PLAY</p>
-            <div className="space-y-4 text-left" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+            <div className="space-y-4 text-left" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
               <p className="text-star text-lg">5 prompts. 35 seconds each.</p>
               <p className="text-star text-lg">
                 Type any correct answer, but{' '}
                 <span className="text-butter">rarer answers score more points.</span>
               </p>
+              <p className="text-star text-lg">
+                New questions every day at <span className="text-butter">12 a.m. Pacific</span>.{' '}
+                <span className="text-lavender">(Unless I forget to update. Forgive me, I&apos;m a one-person team lol)</span>
+              </p>
             </div>
-            <div className="mt-6 space-y-1.5" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+            <div className="mt-6 space-y-1.5" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
               <div className="flex justify-between text-base" style={{ color: '#8C7BA8' }}><span>Gangnam Style</span><span>10 pts</span></div>
               <div className="flex justify-between text-base" style={{ color: '#B79CFF' }}><span>Kpoppie</span><span>30 pts</span></div>
               <div className="flex justify-between text-base" style={{ color: '#E58CFF' }}><span>Niche B-side</span><span>60 pts</span></div>

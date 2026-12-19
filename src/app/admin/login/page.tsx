@@ -42,10 +42,10 @@ export default function AdminLogin() {
 
         {sent ? (
           <div className="space-y-3">
-            <p className="text-star" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+            <p className="text-star" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
               Check your email for a magic link.
             </p>
-            <p className="text-lavender/60 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+            <p className="text-lavender/60 text-sm" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
               Sent to {email}
             </p>
           </div>
@@ -58,10 +58,10 @@ export default function AdminLogin() {
               placeholder="your@email.com"
               required
               className="w-full bg-midnight border-2 border-royal text-star px-4 py-3 rounded-lg focus:outline-none focus:border-butter transition-colors"
-              style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}
+              style={{ fontFamily: 'var(--font-vt323), monospace' }}
             />
             {error && (
-              <p className="text-wrong text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+              <p className="text-wrong text-sm" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
                 {error}
               </p>
             )}

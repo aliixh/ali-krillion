@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Press_Start_2P, Pixelify_Sans, Bitcount_Grid_Double } from 'next/font/google';
+import { Press_Start_2P, VT323, Bitcount_Grid_Double } from 'next/font/google';
 import './globals.css';
 import PixelBackground from '@/components/PixelBackground';
 import CursorGlow from '@/components/CursorGlow';
@@ -12,8 +12,10 @@ const pressStart = Press_Start_2P({
   display: 'swap',
 });
 
-const pixelifySans = Pixelify_Sans({
-  variable: '--font-pixelify',
+// Body text font
+const vt323 = VT323({
+  weight: '400',
+  variable: '--font-vt323',
   subsets: ['latin'],
   display: 'swap',
 });
@@ -33,9 +35,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${pressStart.variable} ${pixelifySans.variable} ${bitcountGridDouble.variable} h-full`}
+      className={`${pressStart.variable} ${vt323.variable} ${bitcountGridDouble.variable} h-full`}
     >
-      <body className="min-h-full bg-midnight text-star antialiased" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+      <body className="min-h-full bg-midnight text-star antialiased" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
         <PixelBackground />
         <CursorGlow />
         <BackgroundMusic />

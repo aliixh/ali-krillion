@@ -62,7 +62,7 @@ export default function StatsPage() {
           value={selectedDay}
           onChange={e => setSelectedDay(e.target.value)}
           className="bg-grape border border-royal text-star px-3 py-2 rounded focus:outline-none focus:border-butter"
-          style={{ fontFamily: 'var(--font-pixelify), sans-serif', fontSize: 12 }}
+          style={{ fontFamily: 'var(--font-vt323), monospace', fontSize: 12 }}
         >
           {days.map(d => (
             <option key={d.id} value={d.id}>
@@ -93,7 +93,7 @@ export default function StatsPage() {
           {stats.unaccepted.map(prompt => (
             prompt.topMisses.length > 0 ? (
               <div key={prompt.promptId} className="mb-4">
-                <p className="text-star text-sm mb-2" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+                <p className="text-star text-sm mb-2" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
                   {prompt.promptText}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -102,7 +102,7 @@ export default function StatsPage() {
                       key={m.text}
                       className="bg-grape/60 border border-royal/60 rounded px-2 py-1 flex items-center gap-2"
                     >
-                      <span className="text-star text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+                      <span className="text-star text-sm" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
                         {m.text}
                       </span>
                       <span className="font-pixel text-[8px] text-lavender/60">×{m.count}</span>
@@ -113,7 +113,7 @@ export default function StatsPage() {
             ) : null
           ))}
           {stats.unaccepted.every(p => p.topMisses.length === 0) && (
-            <p className="text-lavender/40 text-sm" style={{ fontFamily: 'var(--font-pixelify), sans-serif' }}>
+            <p className="text-lavender/40 text-sm" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
               No unaccepted answers yet.
             </p>
           )}
