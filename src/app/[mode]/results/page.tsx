@@ -165,7 +165,7 @@ function ResultsPage() {
 
         {/* Header */}
         <div className="text-center mb-8">
-          <p className="font-pixel text-xs text-lavender uppercase tracking-widest">
+          <p className="font-pixel text-sm text-lavender uppercase tracking-widest">
             Stanillion #{dayNumber ?? 1} · {modeLabel}
           </p>
           <h1 className="font-pixel text-butter text-4xl mt-3">RESULTS</h1>
@@ -183,10 +183,10 @@ function ResultsPage() {
           <p className="font-pixel text-butter" style={{ fontSize: 'clamp(40px, 12vw, 64px)' }}>
             {totalScore}
           </p>
-          <p className="text-lavender mt-1 text-xl" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
+          <p className="text-lavender mt-1 text-2xl" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
             {streams.toLocaleString()} streams
           </p>
-          <p className="text-star/70 mt-2" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
+          <p className="text-star/85 mt-2 text-xl" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
             {scoreMessage}
           </p>
         </div>
@@ -204,7 +204,7 @@ function ResultsPage() {
               WebkitBackdropFilter: 'blur(10px)',
             }}
           >
-            <p className="font-pixel text-xs text-lavender uppercase tracking-widest mb-3 text-center">
+            <p className="font-pixel text-sm text-lavender uppercase tracking-widest mb-3 text-center">
               Score Distribution
             </p>
             <ScoreGraph
@@ -221,7 +221,7 @@ function ResultsPage() {
 
         {/* Combined: Answers + Reveal */}
         <div className="mb-6">
-          <p className="font-pixel text-xs text-lavender uppercase tracking-widest mb-3">Your Answers</p>
+          <p className="font-pixel text-sm text-lavender uppercase tracking-widest mb-3">Your Answers</p>
           <div className="border-t border-royal/40">
             {prompts.map((prompt, i) => {
               const g = guesses[i];
@@ -238,11 +238,11 @@ function ResultsPage() {
                     className="w-full text-left py-4 px-1 flex items-center gap-3 hover:bg-royal/10 transition-colors"
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-lavender/60 text-base truncate" style={{ fontFamily: 'var(--font-vt323)' }}>
+                      <p className="text-lavender/80 text-lg truncate" style={{ fontFamily: 'var(--font-vt323)' }}>
                         {prompt.text}
                       </p>
                       <p
-                        className="text-lg font-medium mt-0.5"
+                        className="text-2xl font-medium mt-0.5"
                         style={{
                           fontFamily: 'var(--font-vt323)',
                           color: g?.tier ? TIER_COLORS[g.tier as Tier] : g?.typedText ? '#FF5C7A' : 'rgba(183,156,255,0.4)',
@@ -277,7 +277,7 @@ function ResultsPage() {
                         placeholder="search answers…"
                         value={searchTerms[i] || ''}
                         onChange={e => setSearchTerms(prev => ({ ...prev, [i]: e.target.value }))}
-                        className="w-full border-b border-royal/60 px-2 py-2 text-base text-star placeholder:text-lavender/40 mb-4 focus:outline-none focus:border-lavender transition-colors bg-transparent"
+                        className="w-full border-b border-royal/60 px-2 py-2 text-xl text-star placeholder:text-lavender/40 mb-4 focus:outline-none focus:border-lavender transition-colors bg-transparent"
                         style={{ fontFamily: 'var(--font-vt323)' }}
                       />
 
@@ -285,7 +285,7 @@ function ResultsPage() {
                       <div className="flex gap-1.5 mb-4 flex-wrap">
                         <button
                           onClick={() => setActiveTiers(prev => ({ ...prev, [i]: null }))}
-                          className="font-pixel text-[11px] px-2.5 py-1 border transition-colors"
+                          className="font-pixel text-xs px-3 py-2 border transition-colors"
                           style={{
                             borderColor: activeTier === null ? '#B79CFF' : 'rgba(91,42,158,0.5)',
                             color: activeTier === null ? '#B79CFF' : 'rgba(183,156,255,0.5)',
@@ -302,7 +302,7 @@ function ResultsPage() {
                             <button
                               key={tier}
                               onClick={() => setActiveTiers(prev => ({ ...prev, [i]: tier }))}
-                              className="font-pixel text-[11px] px-2.5 py-1 border transition-colors"
+                              className="font-pixel text-xs px-3 py-2 border transition-colors"
                               style={{
                                 borderColor: activeTier === tier ? color : color + '50',
                                 color: activeTier === tier ? color : color + '80',
@@ -315,7 +315,8 @@ function ResultsPage() {
                         })}
                       </div>
 
-                      {/* Answers by tier */}
+                      {/* Answers by tier (scrolls inside the tab when the list is long) */}
+                      <div className="overflow-y-auto pr-1" style={{ maxHeight: '55vh', overscrollBehavior: 'contain' }}>
                       {([1, 2, 3, 4, 5] as Tier[]).map(tier => {
                         if (activeTier !== null && activeTier !== tier) return null;
                         const tierAnswers = prompt.answers.filter(
@@ -324,14 +325,14 @@ function ResultsPage() {
                         if (!tierAnswers.length) return null;
                         return (
                           <div key={tier} className="mb-4">
-                            <span className="font-pixel text-xs uppercase tracking-wide" style={{ color: TIER_COLORS[tier] }}>
+                            <span className="font-pixel text-sm uppercase tracking-wide" style={{ color: TIER_COLORS[tier] }}>
                               {tierName(tier, mode)}
                             </span>
                             <div className="flex flex-col mt-2">
                               {tierAnswers.map(a => (
                                 <span
                                   key={a.id}
-                                  className="text-lg py-1.5 border-b"
+                                  className="text-xl py-1.5 border-b"
                                   style={{
                                     fontFamily: 'var(--font-vt323)',
                                     borderColor: TIER_COLORS[tier] + '25',
@@ -354,6 +355,7 @@ function ResultsPage() {
                           no matches
                         </p>
                       )}
+                      </div>
                     </div>
                   )}
                 </div>

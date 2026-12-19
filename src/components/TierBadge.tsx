@@ -73,10 +73,10 @@ export default function TierBadge({ tier, points, size = 'md', horizontal = fals
         className={`inline-flex items-center gap-2 ${isLegendary ? 'animate-pulse' : ''}`}
         style={{ color }}
       >
-        <div style={{ transform: 'scale(0.85)', transformOrigin: 'center', display: 'flex' }}>
+        <div style={{ transform: 'scale(1.1)', transformOrigin: 'center', display: 'flex' }}>
           {TIER_ICONS[tier]}
         </div>
-        <span className="font-pixel text-[11px] uppercase whitespace-nowrap">
+        <span className="font-pixel text-xs uppercase whitespace-nowrap">
           {tierName(tier, mode)} +{points}
         </span>
       </div>
@@ -110,14 +110,14 @@ export default function TierBadge({ tier, points, size = 'md', horizontal = fals
 export function TierKey({ mode }: { mode?: string }) {
   return (
     <div className="mb-6">
-      <p className="font-pixel text-xs text-lavender uppercase tracking-widest mb-3">Tier Key</p>
+      <p className="font-pixel text-sm text-lavender uppercase tracking-widest mb-3">Tier Key</p>
       <ul className="flex flex-col gap-2">
         {([1, 2, 3, 4, 5] as Tier[]).map(t => (
           <li key={t} className="flex items-start gap-3" style={{ color: TIER_COLORS[t] }}>
             <span className="mt-1.5 shrink-0 w-4 flex justify-center">{TIER_ICONS[t]}</span>
             <span className="flex-1" style={{ fontFamily: 'var(--font-vt323)' }}>
-              <span className="font-pixel text-[11px] uppercase">{tierName(t, mode)} +{TIER_POINTS[t]}</span>
-              <span className="block text-lg text-star/85 leading-tight">{tierBlurb(t, mode)}</span>
+              <span className="font-pixel text-sm uppercase">{tierName(t, mode)} +{TIER_POINTS[t]}</span>
+              <span className="block text-xl text-star/90 leading-tight mt-1">{tierBlurb(t, mode)}</span>
             </span>
           </li>
         ))}
