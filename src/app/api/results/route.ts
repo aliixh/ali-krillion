@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
-import { PROMPTS_PER_DAY } from '@/lib/game-config';
+import { PROMPTS_PER_DAY, dayNumberFor } from '@/lib/game-config';
 
 function todayPT(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     dayId: day.id,
-    dayNumber: day.day_number,
+    dayNumber: dayNumberFor(todayPT()),
     totalScore: play.total_score,
     finished: play.finished_at !== null,
     percentile,

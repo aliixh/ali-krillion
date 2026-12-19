@@ -1,3 +1,4 @@
+import { dayNumberFor } from '@/lib/game-config';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
 
@@ -30,5 +31,5 @@ export async function GET(req: NextRequest) {
     (a, b) => a.position - b.position
   );
 
-  return NextResponse.json({ dayId: day.id, dayNumber: day.day_number, mode, prompts });
+  return NextResponse.json({ dayId: day.id, dayNumber: dayNumberFor(todayPT()), mode, prompts });
 }
