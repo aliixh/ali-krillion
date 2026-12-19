@@ -336,9 +336,29 @@ function ResultsPage() {
           </div>
         </div>
 
+        {/* Come back tomorrow */}
+        <div
+          className="text-center px-4 py-5 mb-6 border-t border-b border-royal/50"
+          style={{
+            background: 'rgba(46, 18, 87, 0.25)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+          }}
+        >
+          <p className="font-pixel text-xs text-lavender uppercase tracking-widest">Next day in</p>
+          <p className="font-pixel text-butter text-2xl mt-1 tabular-nums">{countdown}</p>
+        </div>
+
+        <Link
+          href="/"
+          className="w-full bg-royal text-star font-pixel text-sm py-3 text-center hover:bg-lavender hover:text-midnight transition-colors block border border-lavender/30 btn-3d"
+        >
+          HOME
+        </Link>
+
         {/* Suggest a question */}
         <div
-          className="px-4 py-5 mb-6 border-t border-b border-royal/40"
+          className="px-4 py-5 mt-8 border-t border-b border-royal/40"
           style={{
             background: 'rgba(46, 18, 87, 0.2)',
             backdropFilter: 'blur(10px)',
@@ -394,26 +414,6 @@ function ResultsPage() {
             </div>
           )}
         </div>
-
-        {/* Come back tomorrow */}
-        <div
-          className="text-center px-4 py-5 mb-6 border-t border-b border-royal/50"
-          style={{
-            background: 'rgba(46, 18, 87, 0.25)',
-            backdropFilter: 'blur(10px)',
-            WebkitBackdropFilter: 'blur(10px)',
-          }}
-        >
-          <p className="font-pixel text-xs text-lavender uppercase tracking-widest">Next day in</p>
-          <p className="font-pixel text-butter text-2xl mt-1 tabular-nums">{countdown}</p>
-        </div>
-
-        <Link
-          href="/"
-          className="w-full bg-royal text-star font-pixel text-sm py-3 text-center hover:bg-lavender hover:text-midnight transition-colors block border border-lavender/30 btn-3d"
-        >
-          HOME
-        </Link>
       </div>
     </main>
   );

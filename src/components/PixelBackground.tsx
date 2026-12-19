@@ -1,3 +1,7 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
 function mkRng(seed: number) {
   let s = seed;
   return () => { s = (Math.imul(1664525, s) + 1013904223) | 0; return (s >>> 0) / 0x100000000; };
@@ -6,24 +10,44 @@ function mkRng(seed: number) {
 const rng = mkRng(2026);
 
 const STARS = Array.from({ length: 68 }, () => ({
-  x: rng() * 100, y: rng() * 68, big: rng() > 0.85,
+  x: rng() * 100, y: rng() * 100, big: rng() > 0.85,
   delay: rng() * 6, dur: 1.5 + rng() * 2.5,
 }));
 
-const NOTES = ['♪','♫','♬','✦','♩','♪','♫','♬','✦'].map((char, i) => ({
-  char, x: 3 + rng() * 93, delay: rng() * 10, dur: 7 + rng() * 5,
-  color: i % 2 === 0 ? '#B79CFF' : '#FFD447', size: 11 + Math.round(rng() * 7),
+// Music notes in a mix of sizes, from small to big
+const NOTE_SIZES = [22, 30, 38, 48, 58, 26, 44, 34, 64, 28, 40, 52, 24, 36];
+const NOTES = ['♪','♫','♬','✦','♩','♪','♫','♬','✦','♪','♩','♫','♬','♪'].map((char, i) => ({
+  char, x: 3 + rng() * 90, delay: rng() * 12, dur: 8 + rng() * 6,
+  color: i % 3 === 0 ? '#FFD447' : i % 3 === 1 ? '#B79CFF' : '#E58CFF', size: NOTE_SIZES[i],
 }));
 
 const STICK_COLORS = ['#B79CFF', '#FFD447', '#FF5C7A', '#E58CFF'];
-const STICKS = Array.from({ length: 30 }, (_, i) => ({
-  xPct: (i / 29) * 93 + rng() * 4,
+// Bigger lightsticks: a pixel handle with a glowing round head
+const STICKS = Array.from({ length: 16 }, () => ({
   delay: rng() * 2.5, dur: 0.85 + rng() * 1.3,
   color: STICK_COLORS[Math.floor(rng() * 4)],
-  h: 26 + Math.round(rng() * 20),
+  h: 70 + Math.round(rng() * 45),
 }));
 
+// The sky is a long vertical strip. Each time the player moves to the next question,
+// the play page fires 'stanillion:advance' and the stars scroll up, like the camera moving down.
+const STEP_VH = 45;
+
 export default function PixelBackground() {
+  const [pos, setPos] = useState(0);
+  const [animate, setAnimate] = useState(true);
+
+  useEffect(() => {
+    const onAdvance = () => { setAnimate(true); setPos(p => p + STEP_VH); };
+    window.addEventListener('stanillion:advance', onAdvance);
+    return () => window.removeEventListener('stanillion:advance', onAdvance);
+  }, []);
+
+  // After a scroll finishes past one full screen, jump back by a screen (the sky repeats, so it looks seamless).
+  function onScrollEnd() {
+    if (pos >= 100) { setAnimate(false); setPos(p => p - 100); }
+  }
+
   return (
     <div
       className="fixed inset-0 overflow-hidden pointer-events-none"
@@ -40,33 +64,46 @@ export default function PixelBackground() {
         }}
       />
 
-      {/* Star field + soft spotlights */}
-      <svg className="absolute inset-0 w-full h-full" style={{ zIndex: 1 }}>
-        <defs>
-          <radialGradient id="bg-spot-l" cx="27%" cy="0%" r="65%">
-            <stop offset="0%" stopColor="#B79CFF" stopOpacity="0.09" />
-            <stop offset="100%" stopColor="#B79CFF" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="bg-spot-r" cx="73%" cy="0%" r="65%">
-            <stop offset="0%" stopColor="#FFD447" stopOpacity="0.06" />
-            <stop offset="100%" stopColor="#FFD447" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <ellipse cx="27%" cy="25%" rx="28%" ry="85%" fill="url(#bg-spot-l)" />
-        <ellipse cx="73%" cy="25%" rx="28%" ry="85%" fill="url(#bg-spot-r)" />
-        {STARS.map((s, i) => (
-          <rect
-            key={i}
-            x={`${s.x}%`}
-            y={`${s.y}%`}
-            width={s.big ? 2 : 1}
-            height={s.big ? 2 : 1}
-            fill="#FBF7FF"
-            opacity="0.5"
-            style={{ animation: `twinkle ${s.dur.toFixed(2)}s ${s.delay.toFixed(2)}s ease-in-out infinite alternate` }}
-          />
+      {/* Star field + soft spotlights on a long strip (two copies stacked so it can loop) */}
+      <div
+        className="absolute left-0 right-0 top-0"
+        style={{
+          zIndex: 1,
+          height: '200vh',
+          transform: `translateY(-${pos}vh)`,
+          transition: animate ? 'transform 1.1s cubic-bezier(0.45, 0, 0.2, 1)' : 'none',
+        }}
+        onTransitionEnd={onScrollEnd}
+      >
+        {[0, 1].map(copy => (
+          <svg key={copy} className="block w-full" style={{ height: '100vh' }}>
+          <defs>
+            <radialGradient id={`bg-spot-l-${copy}`} cx="27%" cy="0%" r="65%">
+              <stop offset="0%" stopColor="#B79CFF" stopOpacity="0.09" />
+              <stop offset="100%" stopColor="#B79CFF" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`bg-spot-r-${copy}`} cx="73%" cy="0%" r="65%">
+              <stop offset="0%" stopColor="#FFD447" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#FFD447" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="27%" cy="25%" rx="28%" ry="85%" fill={`url(#bg-spot-l-${copy})`} />
+          <ellipse cx="73%" cy="25%" rx="28%" ry="85%" fill={`url(#bg-spot-r-${copy})`} />
+          {STARS.map((s, i) => (
+            <rect
+              key={i}
+              x={`${s.x}%`}
+              y={`${s.y}%`}
+              width={s.big ? 2 : 1}
+              height={s.big ? 2 : 1}
+              fill="#FBF7FF"
+              opacity="0.5"
+              style={{ animation: `twinkle ${s.dur.toFixed(2)}s ${s.delay.toFixed(2)}s ease-in-out infinite alternate` }}
+            />
+          ))}
+        </svg>
         ))}
-      </svg>
+      </div>
 
       {/* Pixel idol — left (arms up, purple) */}
       <div
@@ -156,16 +193,17 @@ export default function PixelBackground() {
               animation: `sway ${s.dur.toFixed(2)}s ${s.delay.toFixed(2)}s ease-in-out infinite alternate`,
             }}
           >
-            <svg
-              width="10"
-              height={s.h}
-              viewBox={`0 0 10 ${s.h}`}
-              style={{ display: 'block' }}
-            >
-              <rect x="4" y={Math.round(s.h * 0.38)} width="2" height={Math.round(s.h * 0.62)} fill={s.color} opacity="0.45" />
-              <ellipse cx="5" cy={Math.round(s.h * 0.28)} rx="4"   ry="5"   fill={s.color} opacity="0.18" />
-              <ellipse cx="5" cy={Math.round(s.h * 0.28)} rx="2.8" ry="3.8" fill={s.color} opacity="0.55" />
-              <ellipse cx="5" cy={Math.round(s.h * 0.28)} rx="1.2" ry="1.8" fill={s.color} opacity="1"    />
+            <svg width="34" height={s.h} viewBox={`0 0 34 ${s.h}`} style={{ display: 'block', imageRendering: 'pixelated' }}>
+              {/* glow */}
+              <circle cx="17" cy="15" r="16" fill={s.color} opacity="0.16" />
+              {/* round head */}
+              <circle cx="17" cy="15" r="11" fill={s.color} opacity="0.6" />
+              <circle cx="17" cy="15" r="6" fill="#FFF3B0" opacity="0.85" />
+              {/* collar */}
+              <rect x="10" y="26" width="14" height="5" fill={s.color} opacity="0.7" />
+              {/* handle */}
+              <rect x="13" y="31" width="8" height={s.h - 31} fill={s.color} opacity="0.45" />
+              <rect x="13" y="38" width="8" height="3" fill="#140A26" opacity="0.35" />
             </svg>
           </div>
         ))}

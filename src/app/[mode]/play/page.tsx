@@ -226,6 +226,7 @@ function PlayPage() {
 
     // Scroll down a long strip: the old card rises out the top, the next one rises in from below
     playSound('swoosh');
+    window.dispatchEvent(new Event('stanillion:advance')); // scroll the background sky down the strip too
     setSwipePhase('out');
     setTimeout(() => {
       inputValueRef.current = '';
