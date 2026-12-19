@@ -8,6 +8,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="flex gap-6 ml-auto">
           <Link href="/admin" className="text-sm text-lavender hover:text-butter transition-colors">Calendar</Link>
           <Link href="/admin/prompt-bank" className="text-sm text-lavender hover:text-butter transition-colors">Prompt Bank</Link>
+          <Link href="/admin/suggestions" className="text-sm text-lavender hover:text-butter transition-colors">Player Suggestions</Link>
           <Link href="/admin/stats" className="text-sm text-lavender hover:text-butter transition-colors">Stats</Link>
           <Link href="/" className="text-sm text-lavender/50 hover:text-lavender transition-colors">← Site</Link>
         </div>
