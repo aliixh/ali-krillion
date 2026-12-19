@@ -43,9 +43,23 @@ export async function GET(req: NextRequest) {
   }
 
   const day = await todaysDay(mode);
-  if (!day) return NextResponse.json({ entries: [], me: null, total: 0 });
-
   const supabase = createServerClient();
+
+  // The nickname this player already used today on either board (they keep it for the whole day).
+  let todaysName: string | null = null;
+  if (playerId) {
+    const { data: used } = await supabase
+      .from('leaderboard_entries')
+      .select('nickname')
+      .eq('player_id', playerId)
+      .eq('play_date', todayPT())
+      .limit(1)
+      .maybeSingle();
+    todaysName = used?.nickname ?? null;
+  }
+
+  if (!day) return NextResponse.json({ entries: [], me: null, total: 0, todaysName });
+
   const { data: top } = await supabase
     .from('leaderboard_entries')
     .select('nickname, score, play_id')
@@ -99,7 +113,7 @@ export async function GET(req: NextRequest) {
     return { rank, nickname: r.nickname, score: r.score, isMe: r.play_id === myPlayId };
   });
 
-  return NextResponse.json({ entries, me, total: total ?? 0 });
+  return NextResponse.json({ entries, me, total: total ?? 0, todaysName });
 }
 
 export async function POST(req: NextRequest) {
@@ -108,9 +122,36 @@ export async function POST(req: NextRequest) {
   if ((mode !== 'bts' && mode !== 'kpop') || typeof body?.playerId !== 'string') {
     return NextResponse.json({ error: 'mode and playerId required' }, { status: 400 });
   }
-  const nickname = cleanNickname(body.nickname);
+  const supabase0 = createServerClient();
+  const today = todayPT();
+
+  // If this player already joined the other board today, they keep that same name (no typing needed).
+  const { data: used } = await supabase0
+    .from('leaderboard_entries')
+    .select('nickname')
+    .eq('player_id', body.playerId)
+    .eq('play_date', today)
+    .limit(1)
+    .maybeSingle();
+
+  let nickname: string | null = used?.nickname ?? null;
   if (!nickname) {
-    return NextResponse.json({ error: 'Pick a nickname with 2 to 20 letters or numbers.' }, { status: 400 });
+    nickname = cleanNickname(body.nickname);
+    if (!nickname) {
+      return NextResponse.json({ error: 'Pick a nickname with 2 to 20 letters or numbers.' }, { status: 400 });
+    }
+    // Nobody else may use this name today, on either board. ilike with escaped wildcards = case-insensitive exact match.
+    const pattern = nickname.replace(/[\\%_]/g, c => '\\' + c);
+    const { data: taken } = await supabase0
+      .from('leaderboard_entries')
+      .select('id')
+      .eq('play_date', today)
+      .ilike('nickname', pattern)
+      .neq('player_id', body.playerId)
+      .limit(1);
+    if (taken && taken.length > 0) {
+      return NextResponse.json({ error: 'Someone already has that name today. Try another!' }, { status: 409 });
+    }
   }
 
   const day = await todaysDay(mode);
@@ -130,9 +171,15 @@ export async function POST(req: NextRequest) {
 
   const { error } = await supabase
     .from('leaderboard_entries')
-    .insert({ play_id: play.id, day_id: day.id, nickname, score: play.total_score });
+    .insert({ play_id: play.id, day_id: day.id, nickname, score: play.total_score, player_id: body.playerId, play_date: today, mode });
   if (error) {
-    if (error.code === '23505') return NextResponse.json({ error: 'You already joined today\u2019s board.' }, { status: 409 });
+    if (error.code === '23505') {
+      const nameClash = error.message.includes('name_per_board');
+      return NextResponse.json(
+        { error: nameClash ? 'Someone already has that name today. Try another!' : 'You already joined today\u2019s board.' },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ error: 'Could not join. Try again.' }, { status: 500 });
   }
   return NextResponse.json({ ok: true, nickname });

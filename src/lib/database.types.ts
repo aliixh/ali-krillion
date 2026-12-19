@@ -1020,24 +1020,33 @@ export type Database = {
           created_at: string
           day_id: string
           id: string
+          mode: string | null
           nickname: string
+          play_date: string | null
           play_id: string
+          player_id: string | null
           score: number
         }
         Insert: {
           created_at?: string
           day_id: string
           id?: string
+          mode?: string | null
           nickname: string
+          play_date?: string | null
           play_id: string
+          player_id?: string | null
           score: number
         }
         Update: {
           created_at?: string
           day_id?: string
           id?: string
+          mode?: string | null
           nickname?: string
+          play_date?: string | null
           play_id?: string
+          player_id?: string | null
           score?: number
         }
         Relationships: [

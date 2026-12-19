@@ -14,6 +14,7 @@ interface BoardData {
   entries: Entry[];
   me: { nickname: string; score: number; rank: number } | null;
   total: number;
+  todaysName: string | null; // the name this player already used today on the other board
 }
 
 // Today's leaderboard for one mode. After a game it asks the player if they want to join.
@@ -41,18 +42,18 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
     return () => clearInterval(id);
   }, [load, declineKey]);
 
-  async function join() {
+  async function join(name: string) {
     setError('');
     setState('sending');
     const res = await fetch('/api/leaderboard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, playerId: getOrCreatePlayerId(), nickname }),
+      body: JSON.stringify({ mode, playerId: getOrCreatePlayerId(), nickname: name }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(json.error ?? 'Could not join. Try again.');
-      setState('typing');
+      setState(board?.todaysName ? 'ask' : 'typing');
       return;
     }
     localStorage.setItem('stanillion_nickname', json.nickname ?? nickname);
@@ -80,11 +81,15 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
           {state === 'ask' ? (
             <>
               <p className="text-star text-xl mb-3" style={{ fontFamily: 'var(--font-vt323)' }}>
-                Want to join today&apos;s leaderboard?
+                {board.todaysName ? (
+                  <>Join today&apos;s leaderboard as <span className="text-butter">{board.todaysName}</span>?</>
+                ) : (
+                  <>Want to join today&apos;s leaderboard?</>
+                )}
               </p>
               <div className="flex gap-3 justify-center">
                 <button
-                  onClick={() => setState('typing')}
+                  onClick={() => (board.todaysName ? join(board.todaysName) : setState('typing'))}
                   className="bg-butter text-midnight font-pixel text-sm px-6 py-3 hover:bg-cream transition-colors btn-3d-butter"
                 >
                   YES!
@@ -96,11 +101,12 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
                   NO THANKS
                 </button>
               </div>
+              {error && <p className="text-wrong text-lg mt-2" style={{ fontFamily: 'var(--font-vt323)' }}>{error}</p>}
             </>
           ) : (
             <form
               className="flex flex-col gap-3"
-              onSubmit={e => { e.preventDefault(); if (nickname.trim().length >= 2) join(); }}
+              onSubmit={e => { e.preventDefault(); if (nickname.trim().length >= 2) join(nickname); }}
             >
               <input
                 autoFocus

@@ -357,22 +357,6 @@ function PlayPage() {
 
       {/* Content area: overflow-hidden clips the slide so it never overlaps the timer/dots above */}
       <div className="flex-1 relative overflow-hidden mt-4">
-        {/* Speed streaks + rail while moving down the strip */}
-        {swipePhase !== null && (
-          <div className="strip-streaks pointer-events-none absolute inset-0 z-10" aria-hidden="true">
-            {Array.from({ length: 14 }).map((_, i) => (
-              <span
-                key={i}
-                style={{
-                  left: `${(i * 37) % 100}%`,
-                  animationDelay: `${(i % 5) * 60}ms`,
-                  height: `${30 + ((i * 53) % 50)}%`,
-                  background: i % 3 === 0 ? '#FFD447' : i % 3 === 1 ? '#B79CFF' : '#FFF3B0',
-                }}
-              />
-            ))}
-          </div>
-        )}
 
         {/* Prompt mode */}
         {showing === 'prompt' && (
