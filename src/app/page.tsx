@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { getOrCreatePlayerId } from '@/lib/storage';
 import SuggestBubble from '@/components/SuggestBubble';
 import LeaderboardButton from '@/components/LeaderboardButton';
+import ResetButton from '@/components/ResetButton';
 
 function getTimeUntilMidnightPT(): number {
   const ptNow = new Date(
@@ -80,6 +81,7 @@ export default function Home() {
     <main className="min-h-[100dvh] flex flex-col items-center justify-center px-4 py-4">
       <LeaderboardButton />
       <SuggestBubble />
+      <ResetButton />
       <div className="w-full max-w-md flex flex-col items-center" style={{ gap: 'clamp(10px, 2.6vh, 28px)' }}>
 
         {/* Title */}
@@ -190,33 +192,6 @@ export default function Home() {
           HOW TO PLAY
         </button>
 
-        {/* TODO: REMOVE BEFORE PUBLISHING: debug reset */}
-        <div className="flex gap-2">
-          {(['bts', 'kpop'] as const).map(mode => (
-            <button
-              key={mode}
-              onClick={async () => {
-                const pid = localStorage.getItem('stanillion_player_id');
-                if (!pid) { alert('No player ID found'); return; }
-                const res = await fetch('/api/admin/reset-play', {
-                  method: 'DELETE',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ mode, playerId: pid }),
-                });
-                if (res.ok) {
-                  if (mode === 'bts') setPlayedBts(false);
-                  else setPlayedKpop(false);
-                  alert(`Reset ${mode.toUpperCase()}. Ready to replay`);
-                } else {
-                  alert('Reset failed: ' + (await res.text()));
-                }
-              }}
-              className="font-pixel text-[9px] border border-wrong/30 text-wrong/40 px-2 py-1 hover:border-wrong/60 hover:text-wrong/60 transition-colors"
-            >
-              ↺ {mode.toUpperCase()}
-            </button>
-          ))}
-        </div>
       </div>
 
       <footer className="mt-4 text-center text-base text-lavender/80" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
