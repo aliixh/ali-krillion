@@ -206,7 +206,7 @@ function ResultsPage() {
             }}
           >
             <p className="font-pixel text-sm text-lavender uppercase tracking-widest mb-3 text-center">
-              Score Distribution
+              {modeLabel} Score Distribution
             </p>
             <ScoreGraph
               buckets={scoreBuckets}
