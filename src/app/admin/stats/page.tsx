@@ -12,6 +12,7 @@ interface DayEntry {
 
 interface StatsData {
   totalPlays: number;
+  started: number;
   avgScore: number;
   unaccepted: Array<{
     promptId: string;
@@ -27,13 +28,16 @@ export default function StatsPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Fetch past 30 days
-    const now = new Date();
-    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    fetch(`/api/admin/days?month=${month}`)
-      .then(r => r.json())
-      .then((data: DayEntry[]) => {
-        const past = data.filter(d => d.status === 'ready').sort((a, b) => b.date.localeCompare(a.date));
+    // Days up to today (Pacific), this month and last month, newest first. Opens on today's BTS game.
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+    const [y, m] = today.split('-').map(Number);
+    const thisMonth = `${y}-${String(m).padStart(2, '0')}`;
+    const lastMonth = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+    Promise.all([thisMonth, lastMonth].map(mo => fetch(`/api/admin/days?month=${mo}`).then(r => r.json())))
+      .then((lists: DayEntry[][]) => {
+        const past = lists.flat()
+          .filter(d => d.status === 'ready' && d.date <= today)
+          .sort((a, b) => b.date.localeCompare(a.date) || a.mode.localeCompare(b.mode));
         setDays(past);
         if (past.length > 0) setSelectedDay(past[0].id);
       });
@@ -80,7 +84,8 @@ export default function StatsPage() {
           <div className="grid grid-cols-2 gap-3 mb-6">
             <div className="bg-grape/40 border border-royal rounded-xl p-4 text-center">
               <p className="font-pixel text-butter text-2xl">{stats.totalPlays}</p>
-              <p className="font-pixel text-[9px] text-lavender mt-1">TOTAL PLAYS</p>
+              <p className="font-pixel text-[9px] text-lavender mt-1">FINISHED GAMES</p>
+              <p className="text-lavender/60 text-xs mt-1">{stats.started} started</p>
             </div>
             <div className="bg-grape/40 border border-royal rounded-xl p-4 text-center">
               <p className="font-pixel text-butter text-2xl">{stats.avgScore}</p>

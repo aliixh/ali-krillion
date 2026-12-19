@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
     return { rank, nickname: r.nickname, score: r.score, isMe: r.play_id === myPlayId };
   });
 
-  return NextResponse.json({ entries, me, total: total ?? 0, todaysName });
+  return NextResponse.json({ entries, me, total: total ?? 0, todaysName, dayId: day.id });
 }
 
 export async function POST(req: NextRequest) {

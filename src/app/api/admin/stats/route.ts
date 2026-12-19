@@ -19,6 +19,10 @@ export async function GET(req: NextRequest) {
     .not('finished_at', 'is', null);
 
   const totalPlays = plays?.length ?? 0;
+  const { count: started } = await supabase
+    .from('plays')
+    .select('id', { count: 'exact', head: true })
+    .eq('day_id', dayId);
   const avgScore = totalPlays
     ? Math.round((plays ?? []).reduce((s, p) => s + p.total_score, 0) / totalPlays)
     : 0;
@@ -42,9 +46,17 @@ export async function GET(req: NextRequest) {
 
     const counts: Record<string, number> = {};
     for (const g of guesses ?? []) {
-      const t = g.typed_text.toLowerCase().trim();
+      const t = g.typed_text.toLowerCase().trim().replace(/\s+/g, ' ');
       if (t) counts[t] = (counts[t] ?? 0) + 1;
     }
+    // Plus the shake-and-retry attempts that never became a final answer.
+    const { data: misses } = await supabase
+      .from('typed_misses')
+      .select('text, n')
+      .eq('prompt_id', prompt.id)
+      .order('n', { ascending: false })
+      .limit(50);
+    for (const m of misses ?? []) counts[m.text] = Math.max(counts[m.text] ?? 0, m.n);
 
     const topMisses = Object.entries(counts)
       .sort((a, b) => b[1] - a[1])
@@ -54,5 +66,5 @@ export async function GET(req: NextRequest) {
     unaccepted.push({ promptId: prompt.id, promptText: prompt.text, topMisses });
   }
 
-  return NextResponse.json({ totalPlays, avgScore, unaccepted });
+  return NextResponse.json({ totalPlays, started: started ?? 0, avgScore, unaccepted });
 }

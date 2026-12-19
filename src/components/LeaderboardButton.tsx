@@ -2,34 +2,57 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getOrCreatePlayerId } from '@/lib/storage';
+import { onDayChange } from '@/lib/realtime-client';
 
 interface Entry { rank: number; nickname: string; score: number; isMe: boolean }
-interface Board { entries: Entry[]; me: { nickname: string; score: number; rank: number } | null; total: number }
+interface Board { entries: Entry[]; me: { nickname: string; score: number; rank: number } | null; total: number; dayId?: string }
 
 // Top-left trophy button (left of the suggest bubble). Opens today's BTS and K-pop leaderboards.
 export default function LeaderboardButton() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'bts' | 'kpop'>('bts');
-  const [board, setBoard] = useState<Board | null>(null);
+  const [boards, setBoards] = useState<{ bts: Board | null; kpop: Board | null }>({ bts: null, kpop: null });
+  const [pickedTab, setPickedTab] = useState(false);
+  const board = boards[mode];
 
+  // Load both boards (so each tab can show how many stans are on it).
   const load = useCallback(async () => {
-    const res = await fetch(`/api/leaderboard?mode=${mode}&playerId=${getOrCreatePlayerId()}`, { cache: 'no-store' });
-    if (res.ok) setBoard(await res.json());
-  }, [mode]);
+    const pid = getOrCreatePlayerId();
+    const [bts, kpop] = await Promise.all(
+      (['bts', 'kpop'] as const).map(m =>
+        fetch(`/api/leaderboard?mode=${m}&playerId=${pid}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+      ),
+    );
+    setBoards({ bts, kpop });
+  }, []);
 
-  // Load right away (and when switching BTS/K-pop) so the board is ready the moment it opens.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetching the board, which then sets state
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetching the boards, which then sets state
     load();
   }, [load]);
 
+  // When it opens: refresh, and show the board that has people on it (unless you already picked a tab).
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh the board when the pop-up opens
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh the boards when the pop-up opens
     load();
-    const id = setInterval(load, 15_000); // keep it fresh while the pop-up is open
+    const id = setInterval(load, 30_000); // backup refresh in case a live update is missed
     return () => clearInterval(id);
   }, [open, load]);
+
+  useEffect(() => {
+    if (pickedTab || !boards.bts || !boards.kpop) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- choose the default tab once both boards are known
+    if (boards.bts.total === 0 && boards.kpop.total > 0) setMode('kpop');
+  }, [boards, pickedTab]);
+
+  // Live: reload the moment anyone joins either board.
+  const btsDay = boards.bts?.dayId;
+  const kpopDay = boards.kpop?.dayId;
+  useEffect(() => {
+    const offs = [btsDay, kpopDay].filter((d): d is string => !!d).map(d => onDayChange(d, 'leaderboard', load));
+    return () => offs.forEach(off => off());
+  }, [btsDay, kpopDay, load]);
 
   const meInTop10 = !!board?.me && board.me.rank <= 10;
 
@@ -74,12 +97,12 @@ export default function LeaderboardButton() {
               {(['bts', 'kpop'] as const).map(m => (
                 <button
                   key={m}
-                  onClick={() => setMode(m)}
+                  onClick={() => { setMode(m); setPickedTab(true); }}
                   className={`flex-1 font-pixel text-sm py-2 border-2 transition-colors ${
                     mode === m ? 'bg-butter text-midnight border-butter' : 'border-royal text-lavender hover:border-lavender'
                   }`}
                 >
-                  {m === 'bts' ? 'BTS' : 'K-POP'}
+                  {m === 'bts' ? 'BTS' : 'K-POP'}{boards[m] ? ` (${boards[m]!.total})` : ''}
                 </button>
               ))}
             </div>
@@ -106,7 +129,7 @@ export default function LeaderboardButton() {
               </ol>
             ) : board ? (
               <p className="text-center text-lavender/80 text-xl py-4" style={{ fontFamily: 'var(--font-vt323)' }}>
-                No one yet. Finish today&apos;s game and join!
+                No one on this board yet. Finish today&apos;s game and join!
               </p>
             ) : null}
 

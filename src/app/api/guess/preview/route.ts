@@ -54,6 +54,12 @@ export async function POST(req: NextRequest) {
   if (error || !dbAnswers) return NextResponse.json({ error: 'Prompt not found' }, { status: 404 });
 
   const answers: Answer[] = dbAnswers.map(a => ({ text: a.text, tier: a.tier as Tier, aliases: a.aliases }));
-  const result = matchAnswer(String(typedText ?? '').slice(0, 200), answers);
+  const typed = String(typedText ?? '').slice(0, 200);
+  const result = matchAnswer(typed, answers);
+  if (!result.matched) {
+    // Remember what players tried that isn't on the list (for the admin Stats page).
+    const miss = typed.toLowerCase().trim().replace(/\s+/g, ' ').slice(0, 100);
+    if (miss) await supabase.rpc('bump_typed_miss', { p_prompt_id: promptId, p_text: miss });
+  }
   return NextResponse.json({ matched: result.matched });
 }

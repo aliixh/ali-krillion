@@ -1386,11 +1386,21 @@ export type Database = {
           },
         ]
       }
+      typed_misses: {
+        Row: { prompt_id: string; text: string; n: number; last_at: string }
+        Insert: { prompt_id: string; text: string; n?: number; last_at?: string }
+        Update: { prompt_id?: string; text?: string; n?: number; last_at?: string }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      bump_typed_miss: {
+        Args: { p_prompt_id: string; p_text: string }
+        Returns: undefined
+      }
       bump_guess_preview: {
         Args: { p_play_id: string; p_prompt_id: string }
         Returns: number
