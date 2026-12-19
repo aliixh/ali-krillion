@@ -27,7 +27,7 @@ export default function SuggestBubble() {
         onClick={() => setOpen(true)}
         aria-label="Suggest a question"
         title="Suggest a question"
-        className="fixed top-4 left-4 z-40 w-14 h-14 flex items-center justify-center border-2 border-lavender/70 text-lavender hover:text-butter hover:border-butter transition-colors btn-3d"
+        className="fixed top-4 left-[84px] z-40 w-14 h-14 flex items-center justify-center border-2 border-lavender/70 text-lavender hover:text-butter hover:border-butter transition-colors btn-3d"
         style={{ background: 'rgba(46, 18, 87, 0.7)', backdropFilter: 'blur(8px)' }}
       >
         {/* Pixel speech bubble */}

@@ -8,7 +8,7 @@ const TIER_NAMES: Record<number, string> = {
   1: 'Gangnam Style',
   2: 'Kpoppie',
   3: 'Niche B-side',
-  4: 'Nugu???',
+  4: 'NUGU??',
   5: '1 Monthly Listener',
 };
 const TIER_COLORS: Record<number, string> = {

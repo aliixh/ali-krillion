@@ -27,7 +27,7 @@ export const BTS_DAY_1: Day = {
         { text: 'Run', tier: 3, aliases: ['런'] },
         { text: 'I Need U', tier: 3, aliases: ['아이 니드 유'] },
         { text: 'Not Today', tier: 3, aliases: ['낫 투데이'] },
-        // Tier 4 - Nugu??? (85 pts)
+        // Tier 4 - NUGU?? (85 pts)
         { text: 'N.O', tier: 4, aliases: ['no', 'n.o.'] },
         { text: 'No More Dream', tier: 4, aliases: ['노 모어 드림'] },
         { text: 'We are Bulletproof: the Eternal', tier: 4, aliases: ['we are bulletproof the eternal', '위아불렛프루프'] },

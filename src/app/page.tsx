@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { getOrCreatePlayerId } from '@/lib/storage';
 import SuggestBubble from '@/components/SuggestBubble';
+import LeaderboardButton from '@/components/LeaderboardButton';
 
 function getTimeUntilMidnightPT(): number {
   const ptNow = new Date(
@@ -77,6 +78,7 @@ export default function Home() {
 
   return (
     <main className="min-h-[100dvh] flex flex-col items-center justify-center px-4 py-4">
+      <LeaderboardButton />
       <SuggestBubble />
       <div className="w-full max-w-md flex flex-col items-center" style={{ gap: 'clamp(10px, 2.6vh, 28px)' }}>
 
@@ -253,7 +255,7 @@ export default function Home() {
               <div className="flex justify-between text-base" style={{ color: '#8C7BA8' }}><span>Gangnam Style</span><span>10 pts</span></div>
               <div className="flex justify-between text-base" style={{ color: '#B79CFF' }}><span>Kpoppie/BTSpopper</span><span>30 pts</span></div>
               <div className="flex justify-between text-base" style={{ color: '#E58CFF' }}><span>Niche B-side</span><span>60 pts</span></div>
-              <div className="flex justify-between text-base" style={{ color: '#FFB547' }}><span>Nugu???</span><span>85 pts</span></div>
+              <div className="flex justify-between text-base" style={{ color: '#FFB547' }}><span>NUGU??</span><span>85 pts</span></div>
               <div className="flex justify-between text-base" style={{ color: '#FFD447' }}><span>1 Monthly Listener</span><span>100 pts</span></div>
             </div>
             <button

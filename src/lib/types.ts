@@ -5,7 +5,7 @@ export const TIER_NAMES: Record<Tier, string> = {
   1: 'Gangnam Style',
   2: 'Kpoppie',
   3: 'Niche B-side',
-  4: 'Nugu???',
+  4: 'NUGU??',
   5: '1 Monthly Listener',
 };
 
