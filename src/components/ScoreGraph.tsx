@@ -4,9 +4,10 @@ interface Props {
   buckets: number[];
   myBucket: number;
   percentile: number | null;
+  bucketWidth?: number;
 }
 
-export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
+export default function ScoreGraph({ buckets, myBucket, percentile, bucketWidth = 100 }: Props) {
   const W = 340;
   const H = 120;
   const PAD_L = 12;
@@ -51,7 +52,8 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
     ? `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baseline} L ${pts[0].x.toFixed(1)} ${baseline} Z`
     : '';
 
-  const labels = buckets.map((_, i) => (i === buckets.length - 1 ? `${i * 100}+` : `${i * 100}`));
+  // Label every 100 points, wherever that falls in the bars.
+  const labels = buckets.map((_, i) => ((i * bucketWidth) % 100 === 0 ? `${i * bucketWidth}` : ''));
   const myX = PAD_L + (myBucket + 0.5) * segW;
 
   return (
@@ -129,10 +131,10 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
       />
 
       {/* X-axis labels */}
-      {labels.map((lbl, i) => (
+      {labels.map((lbl, i) => lbl && (
         <text
           key={i}
-          x={PAD_L + (i + 0.5) * segW}
+          x={PAD_L + i * segW}
           y={H - 4}
           textAnchor="middle"
           fill="#B79CFF"
@@ -142,6 +144,10 @@ export default function ScoreGraph({ buckets, myBucket, percentile }: Props) {
           {lbl}
         </text>
       ))}
+      <text x={W - PAD_R} y={H - 4} textAnchor="middle" fill="#B79CFF" fillOpacity={0.5}
+        style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 5 }}>
+        {buckets.length * bucketWidth}
+      </text>
     </svg>
   );
 }

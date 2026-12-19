@@ -5,6 +5,7 @@ import { useParams, useRouter, notFound } from 'next/navigation';
 import { getOrCreatePlayerId } from '@/lib/storage';
 import { GuessResult, Tier, TIER_POINTS } from '@/lib/types';
 import TimerBar from '@/components/TimerBar';
+import LoadingText from '@/components/LoadingText';
 import TierBadge from '@/components/TierBadge';
 import { playSound } from '@/lib/sounds';
 import { PROMPTS_PER_DAY } from '@/lib/game-config';
@@ -308,7 +309,7 @@ function PlayPage() {
   if (showing === 'loading' || !prompt) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="font-pixel text-lavender text-xs animate-pulse">LOADING…</p>
+        <LoadingText />
       </main>
     );
   }

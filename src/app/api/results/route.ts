@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
-import { PROMPTS_PER_DAY, dayNumberFor } from '@/lib/game-config';
+import { dayNumberFor } from '@/lib/game-config';
+import { getScoreDist } from '@/lib/score-dist';
 
 function todayPT(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -66,40 +67,8 @@ export async function GET(req: NextRequest) {
     .eq('day_id', day.id)
     .order('position');
 
-  // Percentile: share of finished plays today with a lower score
-  const { count: totalFinished } = await supabase
-    .from('plays')
-    .select('id', { count: 'exact', head: true })
-    .eq('day_id', day.id)
-    .not('finished_at', 'is', null);
-
-  const { count: lowerScores } = await supabase
-    .from('plays')
-    .select('id', { count: 'exact', head: true })
-    .eq('day_id', day.id)
-    .not('finished_at', 'is', null)
-    .lt('total_score', play.total_score);
-
-  const percentile =
-    totalFinished && totalFinished > 0
-      ? Math.round(((lowerScores ?? 0) / totalFinished) * 100)
-      : null;
-
-  // Score histogram: one 100-point bucket per prompt (0-99, 100-199, ... up to MAX_SCORE).
-  // Counted in the database so it stays right with any number of players.
-  const buckets: number[] = await Promise.all(
-    Array.from({ length: PROMPTS_PER_DAY }, async (_, i) => {
-      let q = supabase
-        .from('plays')
-        .select('id', { count: 'exact', head: true })
-        .eq('day_id', day.id)
-        .not('finished_at', 'is', null)
-        .gte('total_score', i * 100);
-      if (i < PROMPTS_PER_DAY - 1) q = q.lt('total_score', (i + 1) * 100);
-      const { count } = await q;
-      return count ?? 0;
-    })
-  );
+  // Score curve + percentile, from every finished play today.
+  const { buckets, totalFinished, percentile, bucketWidth } = await getScoreDist(day.id, play.total_score);
 
   return NextResponse.json({
     dayId: day.id,
@@ -108,7 +77,8 @@ export async function GET(req: NextRequest) {
     finished: play.finished_at !== null,
     percentile,
     scoreBuckets: buckets,
-    totalFinished: totalFinished ?? 0,
+    bucketWidth,
+    totalFinished,
     guesses: sortedGuesses.map(g => ({
       promptText: g.prompts.text,
       typedText: g.typed_text,

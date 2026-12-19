@@ -1391,7 +1391,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      score_histogram: {
+        Args: { p_day_id: string; p_width: number; p_buckets: number }
+        Returns: { bucket: number; n: number }[]
+      }
     }
     Enums: {
       [_ in never]: never

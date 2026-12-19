@@ -5,6 +5,7 @@ import { useParams, useRouter, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getOrCreatePlayerId } from '@/lib/storage';
 import { TIER_COLORS, Tier, tierName } from '@/lib/types';
+import LoadingText from '@/components/LoadingText';
 import TierBadge, { TierKey } from '@/components/TierBadge';
 import ScoreGraph from '@/components/ScoreGraph';
 import Leaderboard from '@/components/Leaderboard';
@@ -38,6 +39,7 @@ interface ResultsData {
   finished: boolean;
   percentile: number | null;
   scoreBuckets: number[];
+  bucketWidth?: number;
   totalFinished: number;
   guesses: GuessRow[];
   prompts: PromptRow[];
@@ -83,6 +85,16 @@ function ResultsPage() {
     }
     load();
 
+    // Refresh the score curve every 30 s so it follows everyone who finishes today.
+    async function refreshDist() {
+      const playerId = getOrCreatePlayerId();
+      const res = await fetch(`/api/score-dist?mode=${mode}&playerId=${playerId}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const d = await res.json();
+      setData(prev => (prev ? { ...prev, scoreBuckets: d.buckets, totalFinished: d.totalFinished, percentile: d.percentile, bucketWidth: d.bucketWidth } : prev));
+    }
+    const distId = setInterval(refreshDist, 30_000);
+
     const tick = () => {
       const ptNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
       const next = new Date(ptNow);
@@ -96,7 +108,7 @@ function ResultsPage() {
     };
     tick();
     const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    return () => { clearInterval(id); clearInterval(distId); };
   }, [mode, router]);
 
   if (error) {
@@ -111,7 +123,7 @@ function ResultsPage() {
   if (!data) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="font-pixel text-lavender text-xs animate-pulse">LOADING…</p>
+        <LoadingText />
       </main>
     );
   }
@@ -187,7 +199,8 @@ function ResultsPage() {
             </p>
             <ScoreGraph
               buckets={scoreBuckets}
-              myBucket={Math.min(Math.floor(totalScore / 100), scoreBuckets.length - 1)}
+              myBucket={Math.min(Math.floor(totalScore / (data.bucketWidth ?? 100)), scoreBuckets.length - 1)}
+              bucketWidth={data.bucketWidth ?? 100}
               percentile={percentile}
             />
           </div>
