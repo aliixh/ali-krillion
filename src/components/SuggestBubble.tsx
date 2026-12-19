@@ -58,9 +58,12 @@ export default function SuggestBubble() {
               <button onClick={() => setOpen(false)} aria-label="Close" className="font-pixel text-lg text-lavender hover:text-butter">×</button>
             </div>
             {state === 'done' ? (
-              <p className="text-butter text-2xl text-center py-4" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
-                Thanks! I&apos;ll consider it 💜
-              </p>
+              <div className="flex flex-col items-center gap-2 py-3">
+                <p className="text-butter text-2xl text-center" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
+                  Thanks! I&apos;ll consider it 💜
+                </p>
+                <SuggestAgainButton onClick={() => { setText(''); setState('idle'); }} />
+              </div>
             ) : (
               <div className="flex flex-col gap-3">
                 <div className="flex gap-2">
@@ -105,5 +108,29 @@ export default function SuggestBubble() {
         </div>
       )}
     </>
+  );
+}
+
+// Small pixel "redo" arrow shown after a suggestion is sent, to send another one.
+export function SuggestAgainButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="inline-flex items-center gap-2 mx-auto text-lavender hover:text-butter transition-colors"
+      style={{ fontFamily: 'var(--font-vt323), monospace' }}
+      aria-label="Suggest another question"
+      title="Suggest another"
+    >
+      <svg viewBox="0 0 12 12" width="20" height="20" style={{ imageRendering: 'pixelated' }} aria-hidden="true">
+        {/* circular arrow, drawn in pixels */}
+        <rect x="3" y="1" width="6" height="2" fill="currentColor" />
+        <rect x="1" y="3" width="2" height="6" fill="currentColor" />
+        <rect x="3" y="9" width="6" height="2" fill="currentColor" />
+        <rect x="9" y="6" width="2" height="3" fill="currentColor" />
+        <rect x="9" y="0" width="2" height="5" fill="currentColor" />
+        <rect x="6" y="3" width="5" height="2" fill="currentColor" />
+      </svg>
+      <span className="text-xl">suggest another</span>
+    </button>
   );
 }

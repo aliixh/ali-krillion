@@ -9,6 +9,7 @@ import LoadingText from '@/components/LoadingText';
 import TierBadge, { TierKey } from '@/components/TierBadge';
 import ScoreGraph from '@/components/ScoreGraph';
 import Leaderboard from '@/components/Leaderboard';
+import { SuggestAgainButton } from '@/components/SuggestBubble';
 import { onDayChange } from '@/lib/realtime-client';
 
 interface GuessRow {
@@ -397,9 +398,12 @@ function ResultsPage() {
             Suggest a question
           </p>
           {suggestState === 'done' ? (
-            <p className="text-butter text-base text-center py-2" style={{ fontFamily: 'var(--font-vt323)' }}>
-              Thanks! We&apos;ll consider it 💜
-            </p>
+            <div className="flex flex-col items-center gap-2 py-2">
+              <p className="text-butter text-xl text-center" style={{ fontFamily: 'var(--font-vt323)' }}>
+                Thanks! I&apos;ll consider it 💜
+              </p>
+              <SuggestAgainButton onClick={() => { setSuggestText(''); setSuggestState('idle'); }} />
+            </div>
           ) : (
             <div className="flex flex-col gap-2">
               <div className="flex gap-2">
