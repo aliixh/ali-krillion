@@ -74,6 +74,15 @@ function ResultsPage() {
   const [suggestText, setSuggestText] = useState('');
   const [suggestState, setSuggestState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const refreshDistRef = useRef<() => void>(() => {});
+  const otherMode = mode === 'bts' ? 'kpop' : 'bts';
+  const [otherUnplayed, setOtherUnplayed] = useState(false);
+
+  // Has this player finished the other game today? (403 = not finished, 404 = no game today, 200 = done)
+  useEffect(() => {
+    fetch(`/api/score-dist?mode=${otherMode}&playerId=${getOrCreatePlayerId()}`, { cache: 'no-store' })
+      .then(res => setOtherUnplayed(res.status === 403))
+      .catch(() => {});
+  }, [otherMode]);
   const liveDayId = data?.dayId;
 
   // Live: redraw the score curve the moment anyone finishes today's game.
@@ -376,6 +385,16 @@ function ResultsPage() {
             })}
           </div>
         </div>
+
+        {/* Play the other game if they haven't yet */}
+        {otherUnplayed && (
+          <Link
+            href={`/${otherMode}/play`}
+            className="block w-full text-center bg-butter text-midnight font-pixel text-base py-5 mb-6 hover:bg-cream transition-colors btn-3d-butter"
+          >
+            PLAY TODAY&apos;S {otherMode === 'bts' ? 'BTS' : 'K-POP'} GAME →
+          </Link>
+        )}
 
         {/* Come back tomorrow */}
         <div
