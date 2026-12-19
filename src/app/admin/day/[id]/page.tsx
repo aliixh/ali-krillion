@@ -178,7 +178,7 @@ function DayEditor() {
     setImportError(''); setImportSuccess('');
     let parsed: unknown;
     try { parsed = JSON.parse(importJson); }
-    catch { setImportError('Invalid JSON — check the format and try again.'); return; }
+    catch { setImportError('Invalid JSON. Check the format and try again.'); return; }
     const res = await fetch('/api/admin/import', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -25,8 +25,8 @@ const bitcountGridDouble = Bitcount_Grid_Double({
 });
 
 export const metadata: Metadata = {
-  title: 'Stanillion — K-pop daily trivia',
-  description: 'Daily K-pop and BTS trivia. 5 prompts, 25 seconds each. How rare is your knowledge?',
+  title: 'Stanillion: K-pop daily trivia',
+  description: 'Daily K-pop and BTS trivia. 5 prompts, 35 seconds each. How rare is your knowledge?',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

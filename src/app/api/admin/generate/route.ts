@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
   const modeContext = mode === 'bts'
     ? 'BTS (방탄소년단) songs, albums, and members only'
-    : 'K-pop in general — all groups, soloists, and songs, not limited to BTS';
+    : 'K-pop in general: all groups, soloists, and songs, not limited to BTS';
 
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -29,11 +29,11 @@ export async function POST(req: NextRequest) {
     max_tokens: 2048,
     messages: [{
       role: 'user',
-      content: `You are building answer lists for Stanillion, a daily K-pop trivia game like Krillion. Players type the rarest correct answer they can think of — the rarer the answer, the more points.
+      content: `You are building answer lists for Stanillion, a daily K-pop trivia game like Krillion. Players type the rarest correct answer they can think of: the rarer the answer, the more points.
 
 Prompt (about ${modeContext}): "${promptText}"
 
-Generate 25–40 real, verified answers. Return ONLY a JSON object in this exact shape — no markdown, no explanation:
+Generate 25-40 real, verified answers. Return ONLY a JSON object in this exact shape: no markdown, no explanation:
 
 {
   "prompt": "${promptText}",
@@ -43,17 +43,17 @@ Generate 25–40 real, verified answers. Return ONLY a JSON object in this exact
 }
 
 Tier rules (use all 5 tiers, spread answers across them):
-- Tier 1 (10 pts) — The most obvious, mainstream picks everyone knows. 4–7 answers max.
-- Tier 2 (30 pts) — Popular but not the first thing that comes to mind. 8–12 answers.
-- Tier 3 (60 pts) — B-sides and album cuts dedicated fans know. 7–10 answers.
-- Tier 4 (85 pts) — Deep cuts only die-hard stans know. 4–6 answers.
-- Tier 5 (100 pts) — Extremely obscure: unreleased tracks, pre-debut, mixtapes, features, unit songs most fans haven't heard. 2–4 answers.
+- Tier 1 (10 pts): The most obvious, mainstream picks everyone knows. 4-7 answers max.
+- Tier 2 (30 pts): Popular but not the first thing that comes to mind. 8-12 answers.
+- Tier 3 (60 pts): B-sides and album cuts dedicated fans know. 7-10 answers.
+- Tier 4 (85 pts): Deep cuts only die-hard stans know. 4-6 answers.
+- Tier 5 (100 pts): Extremely obscure: unreleased tracks, pre-debut, mixtapes, features, unit songs most fans haven't heard. 2-4 answers.
 
 Alias rules:
 - Include the Hangul name as an alias for songs and groups (e.g. "방탄소년단" for BTS)
 - Include common alternate spellings and romanizations
 - For single-word or very short answers (member names like "V", "Jin"), keep aliases empty to avoid fuzzy-match collisions
-- Verify every answer is a real, released work or real person — do not invent songs`
+- Verify every answer is a real, released work or real person: do not invent songs`
     }],
   });
 

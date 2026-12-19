@@ -224,7 +224,7 @@ function PlayPage() {
       return;
     }
 
-    // Swipe up: old feedback slides out, then new prompt slides in
+    // Scroll down a long strip: the old card rises out the top, the next one rises in from below
     playSound('swoosh');
     setSwipePhase('out');
     setTimeout(() => {
@@ -237,8 +237,8 @@ function PlayPage() {
       setTimeout(() => {
         setSwipePhase(null);
         inputRef.current?.focus();
-      }, 320);
-    }, 260);
+      }, 650);
+    }, 420);
   }, [gameFinished, mode, router]);
 
   // Auto-submit when timer runs out — bypass suggestion check
@@ -317,9 +317,9 @@ function PlayPage() {
     : null;
 
   const contentClass = swipePhase === 'out'
-    ? 'animate-swipe-up-out'
+    ? 'animate-strip-out'
     : swipePhase === 'in'
-    ? 'animate-swipe-up-in'
+    ? 'animate-strip-in'
     : '';
 
   return (
@@ -330,7 +330,7 @@ function PlayPage() {
         <span className="font-pixel text-butter text-base tabular-nums">{runningScore}</span>
       </header>
 
-      {/* Timer — bleeds edge to edge by cancelling the px-5 padding on main */}
+      {/* Timer: bleeds edge to edge by cancelling the px-5 padding on main */}
       <div className="-mx-5">
         {showing === 'prompt'
           ? <TimerBar key={timerKey} durationMs={PROMPT_MS} />
@@ -354,8 +354,24 @@ function PlayPage() {
         ))}
       </div>
 
-      {/* Content area — overflow-hidden clips the slide so it never overlaps the timer/dots above */}
+      {/* Content area: overflow-hidden clips the slide so it never overlaps the timer/dots above */}
       <div className="flex-1 relative overflow-hidden mt-4">
+        {/* Speed streaks + rail while moving down the strip */}
+        {swipePhase !== null && (
+          <div className="strip-streaks pointer-events-none absolute inset-0 z-10" aria-hidden="true">
+            {Array.from({ length: 14 }).map((_, i) => (
+              <span
+                key={i}
+                style={{
+                  left: `${(i * 37) % 100}%`,
+                  animationDelay: `${(i % 5) * 60}ms`,
+                  height: `${30 + ((i * 53) % 50)}%`,
+                  background: i % 3 === 0 ? '#FFD447' : i % 3 === 1 ? '#B79CFF' : '#FFF3B0',
+                }}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Prompt mode */}
         {showing === 'prompt' && (
@@ -368,7 +384,7 @@ function PlayPage() {
                 {prompt.text}
               </p>
               {mode === 'bts' && /\b(song|songs|track|tracks|b-side|single|unreleased|cover|collab)\b/i.test(prompt.text) && (
-                <p className="text-center text-lavender/40 mt-3" style={{ fontFamily: 'var(--font-pixelify)', fontSize: '12px' }}>
+                <p className="text-center text-lavender/90 mt-4" style={{ fontFamily: 'var(--font-pixelify)', fontSize: 'clamp(15px, 4vw, 18px)' }}>
                   "BTS songs" = released under the BTS name, not solo work
                 </p>
               )}
@@ -449,16 +465,16 @@ function PlayPage() {
             ) : (
               <>
                 <p
-                  className="text-lavender/50 text-center px-4"
-                  style={{ fontFamily: 'var(--font-pixelify)', fontSize: 'clamp(13px, 3.5vw, 17px)' }}
+                  className="text-lavender/90 text-center px-4 leading-snug"
+                  style={{ fontFamily: 'var(--font-pixelify)', fontSize: 'clamp(18px, 5vw, 24px)' }}
                 >
                   {prompt.text}
                 </p>
 
                 {answerDisplay && (
                   <p
-                    className="font-pixel text-star text-center"
-                    style={{ fontSize: 'clamp(18px, 5vw, 24px)' }}
+                    className="font-pixel text-star text-center leading-relaxed"
+                    style={{ fontSize: 'clamp(24px, 7vw, 36px)' }}
                   >
                     {answerDisplay}
                   </p>
@@ -467,25 +483,25 @@ function PlayPage() {
                 {lastGuess.tier !== null ? (
                   <TierBadge tier={lastGuess.tier} points={TIER_POINTS[lastGuess.tier]} size="lg" />
                 ) : (
-                  <p className="font-pixel text-wrong text-base">missed</p>
+                  <p className="font-pixel text-wrong text-xl">missed</p>
                 )}
 
                 <div
-                  className="border-t border-b border-royal/50 px-8 py-3 text-center w-full max-w-sm"
+                  className="border-t border-b border-royal/50 px-8 py-4 text-center w-full max-w-md"
                   style={{ background: 'rgba(46, 18, 87, 0.3)' }}
                 >
-                  <p className="font-pixel text-xs text-lavender/60 uppercase mb-1">★ score</p>
-                  <p className="font-pixel text-butter text-2xl tabular-nums">{runningScore}</p>
+                  <p className="font-pixel text-sm text-lavender/90 uppercase mb-2">★ score</p>
+                  <p className="font-pixel text-butter text-4xl tabular-nums">{runningScore}</p>
                 </div>
 
                 <button
                   onClick={nextQuestion}
-                  className="w-full max-w-sm bg-butter text-midnight font-pixel text-sm py-3 hover:bg-cream transition-colors btn-3d-butter"
+                  className="w-full max-w-md bg-butter text-midnight font-pixel text-lg py-4 hover:bg-cream transition-colors btn-3d-butter"
                 >
                   {gameFinished ? 'SEE RESULTS' : 'NEXT QUESTION'}
                 </button>
 
-                <p className="font-pixel text-[9px] text-lavender/30">press ENTER to continue</p>
+                <p className="font-pixel text-sm text-lavender/80">press ENTER to continue</p>
               </>
             )}
           </div>

@@ -385,7 +385,7 @@ function ResultsPage() {
                 </button>
               </div>
               {suggestState === 'error' && (
-                <p className="font-pixel text-xs text-wrong">Couldn&apos;t send — try again.</p>
+                <p className="font-pixel text-xs text-wrong">Couldn&apos;t send. Try again.</p>
               )}
             </div>
           )}

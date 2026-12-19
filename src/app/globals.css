@@ -72,6 +72,25 @@ body {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* Long vertical strip: the camera moves DOWN, so cards rise up and out the top */
+@keyframes strip-out {
+  0%   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  25%  { transform: translateY(3%) scale(0.98); }
+  100% { opacity: 0; transform: translateY(-115%) scale(0.92); filter: blur(6px); }
+}
+
+@keyframes strip-in {
+  0%   { opacity: 0; transform: translateY(115%) scale(0.92); filter: blur(6px); }
+  70%  { opacity: 1; transform: translateY(-3%) scale(1.01); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+@keyframes streak-up {
+  0%   { transform: translateY(120%); opacity: 0; }
+  20%  { opacity: 0.8; }
+  100% { transform: translateY(-160%); opacity: 0; }
+}
+
 @keyframes suggestion-in {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -105,6 +124,24 @@ body {
   animation: swipe-up-in 0.32s cubic-bezier(0, 0, 0.2, 1) forwards;
 }
 
+.animate-strip-out {
+  animation: strip-out 0.42s cubic-bezier(0.55, 0, 0.9, 0.4) forwards;
+}
+
+.animate-strip-in {
+  animation: strip-in 0.65s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+
+.strip-streaks span {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  border-radius: 2px;
+  opacity: 0;
+  box-shadow: 0 0 8px currentColor;
+  animation: streak-up 0.55s cubic-bezier(0.3, 0, 0.7, 1) forwards;
+}
+
 .animate-suggestion-in {
   animation: suggestion-in 0.18s ease-out forwards;
 }
@@ -113,7 +150,7 @@ body {
   animation: shake 0.38s ease-in-out;
 }
 
-/* 3D keycap button — butter (yellow) */
+/* 3D keycap button - butter (yellow) */
 .btn-3d-butter {
   box-shadow: 0 4px 0 0 #c09000, 0 6px 14px rgba(0, 0, 0, 0.3);
   transition: transform 0.07s ease-out, box-shadow 0.07s ease-out;
@@ -123,7 +160,7 @@ body {
   transform: translateY(3px);
 }
 
-/* 3D keycap button — royal (purple) */
+/* 3D keycap button - royal (purple) */
 .btn-3d-royal {
   box-shadow: 0 4px 0 0 #1e0a40, 0 6px 14px rgba(0, 0, 0, 0.3);
   transition: transform 0.07s ease-out, box-shadow 0.07s ease-out;

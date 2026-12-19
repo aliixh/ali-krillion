@@ -25,7 +25,7 @@ function statusColor(status: string | null, date: string): string {
 }
 
 function statusLabel(status: string | null, date: string): string {
-  if (!status) return '—';
+  if (!status) return '-';
   const today = todayPT();
   if (date < today) return status === 'ready' ? 'past' : 'draft';
   if (date === today) return status === 'ready' ? 'live' : 'draft';
@@ -262,7 +262,7 @@ export default function AdminCalendar() {
 
       {/* Debug reset */}
       <div className="mt-8 border-t border-wrong/20 pt-4">
-        <p className="text-xs text-wrong/50 mb-2">DEBUG — remove before publish</p>
+        <p className="text-xs text-wrong/50 mb-2">DEBUG: remove before publish</p>
         <div className="flex gap-2">
           {(['bts', 'kpop'] as const).map(mode => (
             <button
