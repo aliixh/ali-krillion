@@ -1015,6 +1015,48 @@ export type Database = {
           },
         ]
       }
+      leaderboard_entries: {
+        Row: {
+          created_at: string
+          day_id: string
+          id: string
+          nickname: string
+          play_id: string
+          score: number
+        }
+        Insert: {
+          created_at?: string
+          day_id: string
+          id?: string
+          nickname: string
+          play_id: string
+          score: number
+        }
+        Update: {
+          created_at?: string
+          day_id?: string
+          id?: string
+          nickname?: string
+          play_id?: string
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leaderboard_entries_day_id_fkey"
+            columns: ["day_id"]
+            isOneToOne: false
+            referencedRelation: "days"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaderboard_entries_play_id_fkey"
+            columns: ["play_id"]
+            isOneToOne: true
+            referencedRelation: "plays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kpop_artists: {
         Row: {
           company: string | null

@@ -85,18 +85,21 @@ export async function GET(req: NextRequest) {
       ? Math.round(((lowerScores ?? 0) / totalFinished) * 100)
       : null;
 
-  // Score histogram: one 100-point bucket per prompt (0–99, 100–199, … up to MAX_SCORE)
-  const { data: allScores } = await supabase
-    .from('plays')
-    .select('total_score')
-    .eq('day_id', day.id)
-    .not('finished_at', 'is', null);
-
-  const buckets: number[] = Array(PROMPTS_PER_DAY).fill(0);
-  for (const p of allScores ?? []) {
-    const i = Math.min(Math.floor(p.total_score / 100), PROMPTS_PER_DAY - 1);
-    buckets[i]++;
-  }
+  // Score histogram: one 100-point bucket per prompt (0-99, 100-199, ... up to MAX_SCORE).
+  // Counted in the database so it stays right with any number of players.
+  const buckets: number[] = await Promise.all(
+    Array.from({ length: PROMPTS_PER_DAY }, async (_, i) => {
+      let q = supabase
+        .from('plays')
+        .select('id', { count: 'exact', head: true })
+        .eq('day_id', day.id)
+        .not('finished_at', 'is', null)
+        .gte('total_score', i * 100);
+      if (i < PROMPTS_PER_DAY - 1) q = q.lt('total_score', (i + 1) * 100);
+      const { count } = await q;
+      return count ?? 0;
+    })
+  );
 
   return NextResponse.json({
     dayId: day.id,

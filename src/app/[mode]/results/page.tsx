@@ -7,6 +7,7 @@ import { getOrCreatePlayerId } from '@/lib/storage';
 import { TIER_NAMES, TIER_COLORS, Tier } from '@/lib/types';
 import TierBadge from '@/components/TierBadge';
 import ScoreGraph from '@/components/ScoreGraph';
+import Leaderboard from '@/components/Leaderboard';
 
 interface GuessRow {
   promptText: string;
@@ -131,9 +132,9 @@ function ResultsPage() {
   const modeLabel = mode === 'bts' ? 'BTS' : 'K-POP';
 
   const scoreMessage =
-    totalScore >= 600 ? '1 Monthly Listener energy' :
-    totalScore >= 400 ? 'Solid stan' :
-    totalScore >= 200 ? 'Casual listener' :
+    totalScore >= 400 ? '1 Monthly Listener energy' :
+    totalScore >= 250 ? 'Solid stan' :
+    totalScore >= 120 ? 'Casual listener' :
     'New to the fandom?';
 
   return (
@@ -168,6 +169,9 @@ function ResultsPage() {
           </p>
         </div>
 
+        {/* Daily leaderboard (opt-in with a nickname) */}
+        <Leaderboard mode={mode as 'bts' | 'kpop'} dayNumber={dayNumber} />
+
         {/* Score distribution graph */}
         {totalFinished > 0 && scoreBuckets && (
           <div
@@ -183,7 +187,7 @@ function ResultsPage() {
             </p>
             <ScoreGraph
               buckets={scoreBuckets}
-              myBucket={Math.min(Math.floor(totalScore / 100), 6)}
+              myBucket={Math.min(Math.floor(totalScore / 100), scoreBuckets.length - 1)}
               percentile={percentile}
             />
           </div>
