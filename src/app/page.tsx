@@ -68,9 +68,6 @@ export default function Home() {
     }
     checkPlayed();
 
-    const neverVisited = !localStorage.getItem('stanillion_visited');
-    if (neverVisited) { setShowHowTo(true); localStorage.setItem('stanillion_visited', '1'); }
-
     const tick = () => setCountdown(formatCountdown(getTimeUntilMidnightPT()));
     tick();
     const id = setInterval(tick, 1000);
