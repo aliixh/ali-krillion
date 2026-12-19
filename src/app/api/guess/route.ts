@@ -3,6 +3,7 @@ import { createServerClient } from '@/lib/supabase-server';
 import { matchAnswer } from '@/lib/matching';
 import { Answer, Tier, TIER_POINTS } from '@/lib/types';
 import { PROMPTS_PER_DAY } from '@/lib/game-config';
+import { notifyDay } from '@/lib/realtime-server';
 
 export async function POST(req: NextRequest) {
   const { playId, promptId, typedText, promptStartedAt, timeTakenMs } =
@@ -84,6 +85,7 @@ export async function POST(req: NextRequest) {
       .from('plays')
       .update({ total_score: totalScore, finished_at: new Date().toISOString() })
       .eq('id', playId);
+    if (playRow?.day_id) await notifyDay(playRow.day_id, 'scores'); // live-update everyone's score curve
   }
 
   return NextResponse.json({

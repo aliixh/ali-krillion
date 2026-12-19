@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
+import { notifyDay } from '@/lib/realtime-server';
 
 // Daily leaderboard. Players opt in after finishing a mode by picking a nickname.
 // Each mode has its own board, and a new board starts every day at midnight Pacific.
@@ -182,5 +183,6 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ error: 'Could not join. Try again.' }, { status: 500 });
   }
+  await notifyDay(day.id, 'leaderboard'); // live-update everyone's board
   return NextResponse.json({ ok: true, nickname });
 }

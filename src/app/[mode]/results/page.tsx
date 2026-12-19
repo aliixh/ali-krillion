@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getOrCreatePlayerId } from '@/lib/storage';
@@ -9,6 +9,7 @@ import LoadingText from '@/components/LoadingText';
 import TierBadge, { TierKey } from '@/components/TierBadge';
 import ScoreGraph from '@/components/ScoreGraph';
 import Leaderboard from '@/components/Leaderboard';
+import { onDayChange } from '@/lib/realtime-client';
 
 interface GuessRow {
   promptText: string;
@@ -69,6 +70,14 @@ function ResultsPage() {
   const [suggestMode, setSuggestMode] = useState<'bts' | 'kpop'>('bts');
   const [suggestText, setSuggestText] = useState('');
   const [suggestState, setSuggestState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  const refreshDistRef = useRef<() => void>(() => {});
+  const liveDayId = data?.dayId;
+
+  // Live: redraw the score curve the moment anyone finishes today's game.
+  useEffect(() => {
+    if (!liveDayId) return;
+    return onDayChange(liveDayId, 'scores', () => refreshDistRef.current());
+  }, [liveDayId]);
 
   useEffect(() => {
     async function load() {
@@ -86,6 +95,7 @@ function ResultsPage() {
     load();
 
     // Refresh the score curve every 30 s so it follows everyone who finishes today.
+    refreshDistRef.current = () => { void refreshDist(); };
     async function refreshDist() {
       const playerId = getOrCreatePlayerId();
       const res = await fetch(`/api/score-dist?mode=${mode}&playerId=${playerId}`, { cache: 'no-store' });
@@ -93,7 +103,7 @@ function ResultsPage() {
       const d = await res.json();
       setData(prev => (prev ? { ...prev, scoreBuckets: d.buckets, totalFinished: d.totalFinished, percentile: d.percentile, bucketWidth: d.bucketWidth } : prev));
     }
-    const distId = setInterval(refreshDist, 30_000);
+    const distId = setInterval(refreshDist, 60_000); // backup refresh in case a live ping is missed
 
     const tick = () => {
       const ptNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
@@ -182,7 +192,7 @@ function ResultsPage() {
         </div>
 
         {/* Daily leaderboard (opt-in with a nickname) */}
-        <Leaderboard mode={mode as 'bts' | 'kpop'} dayNumber={dayNumber} />
+        <Leaderboard mode={mode as 'bts' | 'kpop'} dayNumber={dayNumber} dayId={data.dayId} />
 
         {/* Score distribution graph */}
         {totalFinished > 0 && scoreBuckets && (

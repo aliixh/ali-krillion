@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getOrCreatePlayerId } from '@/lib/storage';
+import { onDayChange } from '@/lib/realtime-client';
 
 interface Entry {
   rank: number;
@@ -18,7 +19,7 @@ interface BoardData {
 }
 
 // Today's leaderboard for one mode. After a game it asks the player if they want to join.
-export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop'; dayNumber: number | null }) {
+export default function Leaderboard({ mode, dayNumber, dayId }: { mode: 'bts' | 'kpop'; dayNumber: number | null; dayId?: string }) {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [nickname, setNickname] = useState('');
   const [state, setState] = useState<'ask' | 'typing' | 'sending' | 'declined'>('ask');
@@ -38,9 +39,15 @@ export default function Leaderboard({ mode, dayNumber }: { mode: 'bts' | 'kpop';
     const saved = localStorage.getItem('stanillion_nickname');
     if (saved) setNickname(saved);
     /* eslint-enable react-hooks/set-state-in-effect */
-    const id = setInterval(load, 30_000); // keep the board fresh while the page is open
+    const id = setInterval(load, 60_000); // backup refresh in case a live ping is missed
     return () => clearInterval(id);
   }, [load, declineKey]);
+
+  // Live: reload the board the moment anyone joins.
+  useEffect(() => {
+    if (!dayId) return;
+    return onDayChange(dayId, 'leaderboard', load);
+  }, [dayId, load]);
 
   async function join(name: string) {
     setError('');
