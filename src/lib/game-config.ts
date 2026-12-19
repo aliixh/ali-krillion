@@ -1,6 +1,6 @@
 // How many prompts each daily mode has. Change this one number to change the game length.
 export const PROMPTS_PER_DAY = 5;
-export const PROMPT_SECONDS = 35; // timer per prompt (the play page uses the same 35 s)
+export const PROMPT_SECONDS = 40; // timer per prompt, used by the play page and the server check
 // Best possible score: every prompt answered with a tier-5 (100-point) answer.
 export const MAX_SCORE = PROMPTS_PER_DAY * 100;
 

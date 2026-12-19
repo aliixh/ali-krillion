@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // Too slow (35 s timer + 5 s grace for slow connections) scores 0.
+  // Too slow (40 s timer + 5 s grace for slow connections) scores 0.
   const late = typeof timeTakenMs === 'number' && timeTakenMs > PROMPT_SECONDS * 1000 + 5000;
 
   // Load all answers for this prompt (kept server-side — never sent to client before answering)

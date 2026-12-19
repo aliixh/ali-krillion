@@ -64,7 +64,23 @@ export default function PixelBackground() {
         }}
       />
 
-      {/* Star field + soft spotlights on a long strip (two copies stacked so it can loop) */}
+      {/* Soft spotlights: stay still (only the stars scroll), so there is no seam line */}
+      <svg className="absolute inset-0 w-full h-full" style={{ zIndex: 1 }}>
+        <defs>
+          <radialGradient id="bg-spot-l" cx="27%" cy="0%" r="65%">
+            <stop offset="0%" stopColor="#B79CFF" stopOpacity="0.09" />
+            <stop offset="100%" stopColor="#B79CFF" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="bg-spot-r" cx="73%" cy="0%" r="65%">
+            <stop offset="0%" stopColor="#FFD447" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="#FFD447" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="27%" cy="25%" rx="28%" ry="85%" fill="url(#bg-spot-l)" />
+        <ellipse cx="73%" cy="25%" rx="28%" ry="85%" fill="url(#bg-spot-r)" />
+      </svg>
+
+      {/* Star field on a long strip (two identical copies stacked so it can loop) */}
       <div
         className="absolute left-0 right-0 top-0"
         style={{
@@ -77,18 +93,6 @@ export default function PixelBackground() {
       >
         {[0, 1].map(copy => (
           <svg key={copy} className="block w-full" style={{ height: '100vh' }}>
-          <defs>
-            <radialGradient id={`bg-spot-l-${copy}`} cx="27%" cy="0%" r="65%">
-              <stop offset="0%" stopColor="#B79CFF" stopOpacity="0.09" />
-              <stop offset="100%" stopColor="#B79CFF" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id={`bg-spot-r-${copy}`} cx="73%" cy="0%" r="65%">
-              <stop offset="0%" stopColor="#FFD447" stopOpacity="0.06" />
-              <stop offset="100%" stopColor="#FFD447" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <ellipse cx="27%" cy="25%" rx="28%" ry="85%" fill={`url(#bg-spot-l-${copy})`} />
-          <ellipse cx="73%" cy="25%" rx="28%" ry="85%" fill={`url(#bg-spot-r-${copy})`} />
           {STARS.map((s, i) => (
             <rect
               key={i}

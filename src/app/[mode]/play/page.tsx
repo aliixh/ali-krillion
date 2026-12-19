@@ -8,9 +8,9 @@ import TimerBar from '@/components/TimerBar';
 import LoadingText from '@/components/LoadingText';
 import TierBadge from '@/components/TierBadge';
 import { playSound } from '@/lib/sounds';
-import { PROMPTS_PER_DAY } from '@/lib/game-config';
+import { PROMPTS_PER_DAY, PROMPT_SECONDS } from '@/lib/game-config';
 
-const PROMPT_MS = 35_000;
+const PROMPT_MS = PROMPT_SECONDS * 1000;
 
 interface PromptInfo {
   id: string;

@@ -239,7 +239,7 @@ export default function Home() {
           >
             <p className="font-pixel text-butter text-sm mb-6">HOW TO PLAY</p>
             <div className="space-y-4 text-left" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
-              <p className="text-star text-lg">5 prompts. 35 seconds each.</p>
+              <p className="text-star text-lg">5 prompts. 40 seconds each.</p>
               <p className="text-star text-lg">
                 Type any correct answer, but{' '}
                 <span className="text-butter">rarer answers score more points.</span>
