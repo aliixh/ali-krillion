@@ -6,7 +6,7 @@ function normalize(text: string): string {
     .toLowerCase()
     .replace(/\s*&\s*/g, ' and ') // & ↔ and
     .replace(/-/g, '')            // remove hyphens so Ji-min = Jimin
-    .replace(/[.,!?'"():]/g, ' ')
+    .replace(/[.,!?'"():#]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^the\s+/, '');

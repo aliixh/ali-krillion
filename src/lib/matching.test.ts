@@ -12,6 +12,8 @@ const answers = [
   a('Standing Next to You - USHER Remix', 4, ['standing next to you usher', 'standing next to you remix']),
   a('Seven (feat. Latto)', 1),
   a('Boy With Luv', 1, ['boy with luv feat halsey']),
+  a('BTS Cypher 4', 2, ['cypher 4', 'cypher4', 'cypher part 4']),
+  a('BTS Cypher Pt.1', 4, ['cypher 1', 'cypher1']),
 ];
 const m = (typed: string) => matchAnswer(typed, answers).matched;
 
@@ -30,3 +32,10 @@ test('typed featuring tail is ignored (even misspelled)', () => {
 });
 test('titles with "with" still match', () => assert.equal(m('boy with luv'), 'Boy With Luv'));
 test('unrelated text does not match', () => assert.equal(m('butter'), null));
+test('cypher shortcuts', () => {
+  assert.equal(m('cypher 4'), 'BTS Cypher 4');
+  assert.equal(m('Cypher #4'), 'BTS Cypher 4');
+  assert.equal(m('cypher4'), 'BTS Cypher 4');
+  assert.equal(m('cyper 4'), 'BTS Cypher 4');
+  assert.equal(m('cypher #1'), 'BTS Cypher Pt.1');
+});
