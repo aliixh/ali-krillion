@@ -12,9 +12,20 @@ function normalize(text: string): string {
     .replace(/^the\s+/, '');
 }
 
-// Remove (…) and […] parts, e.g. "HALA HALA (Hearts Awakened, Live Alive) (ATEEZ)" → "HALA HALA"
+// Remove (…) and […] parts and a " - …" ending (Spotify's version tags), e.g.
+// "HALA HALA (Hearts Awakened, Live Alive) (ATEEZ)" → "HALA HALA",
+// "Standing Next to You - USHER Remix" → "Standing Next to You".
 function stripBrackets(text: string): string {
-  return text.replace(/\s*[([][^)\]]*[)\]]/g, ' ').trim();
+  return text
+    .replace(/\s*[([][^)\]]*[)\]]/g, ' ')
+    .replace(/\s+-\s+.*$/, '')
+    .trim();
+}
+
+// Drop a typed "feat./ft./featuring … (anyone)" or "prod. …" tail, misspellings included,
+// e.g. "standing next to you feauturing usher" → "standing next to you".
+function stripFeatTail(normalized: string): string {
+  return normalized.replace(/\s(?:f(?:e[au]{0,2})?t\w*|prod\w*)\b.*$/, '').trim();
 }
 
 interface SearchItem {
@@ -26,8 +37,19 @@ export function matchAnswer(typed: string, answers: Answer[]): GuessResult {
   if (!typed) {
     return { typed: '', matched: null, tier: null, points: 0 };
   }
-
   const normalizedTyped = normalize(typed);
+  const first = matchNormalized(typed, normalizedTyped, answers);
+  if (first.matched) return first;
+
+  // Second try without a "featuring …" tail the player added.
+  const withoutFeat = stripFeatTail(normalizedTyped);
+  if (withoutFeat && withoutFeat !== normalizedTyped) {
+    return matchNormalized(typed, withoutFeat, answers);
+  }
+  return first;
+}
+
+function matchNormalized(typed: string, normalizedTyped: string, answers: Answer[]): GuessResult {
 
   const items: SearchItem[] = answers.flatMap(answer => [
     { key: normalize(answer.text), answer },
