@@ -1,31 +1,16 @@
-import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { ADMIN_COOKIE, isValidSessionToken } from './admin-session'
 
 export type AdminCheck =
-  | { ok: true; email: string }
+  | { ok: true }
   | { ok: false; response: NextResponse }
 
+// Every /api/admin route calls this: is the admin login cookie present and genuine?
 export async function checkAdmin(): Promise<AdminCheck> {
   const cookieStore = await cookies()
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll() },
-        setAll() {},
-      },
-    }
-  )
-
-  const { data: { user } } = await supabase.auth.getUser()
-  const adminEmails = (process.env.ADMIN_EMAILS ?? '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
-
-  if (!user?.email || !adminEmails.includes(user.email.toLowerCase())) {
+  if (!(await isValidSessionToken(cookieStore.get(ADMIN_COOKIE)?.value))) {
     return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
   }
-
-  return { ok: true, email: user.email! }
+  return { ok: true }
 }
