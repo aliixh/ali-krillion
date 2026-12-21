@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
 import { checkAdmin } from '@/lib/admin-auth';
 
+const PAGE_SIZE = 1000;
+
 export async function GET(req: NextRequest) {
   const auth = await checkAdmin();
   if (!auth.ok) return auth.response;
@@ -11,21 +13,27 @@ export async function GET(req: NextRequest) {
 
   const supabase = createServerClient();
 
-  // Total plays and average score
-  const { data: plays } = await supabase
-    .from('plays')
-    .select('total_score')
-    .eq('day_id', dayId)
-    .not('finished_at', 'is', null);
+  // Finished games and average score. Supabase returns at most 1,000 rows per request, so the
+  // database does the counting: one row per score (0-500) with how many games got it.
+  const { data: scores, error: scoresError } = await supabase.rpc('score_histogram', {
+    p_day_id: dayId,
+    p_width: 1,
+    p_buckets: 501,
+  });
+  if (scoresError) return NextResponse.json({ error: scoresError.message }, { status: 500 });
 
-  const totalPlays = plays?.length ?? 0;
+  let totalPlays = 0;
+  let scoreSum = 0;
+  for (const row of scores ?? []) {
+    totalPlays += Number(row.n);
+    scoreSum += Number(row.bucket) * Number(row.n);
+  }
+  const avgScore = totalPlays ? Math.round(scoreSum / totalPlays) : 0;
+
   const { count: started } = await supabase
     .from('plays')
     .select('id', { count: 'exact', head: true })
     .eq('day_id', dayId);
-  const avgScore = totalPlays
-    ? Math.round((plays ?? []).reduce((s, p) => s + p.total_score, 0) / totalPlays)
-    : 0;
 
   // Top unaccepted answers per prompt
   const { data: prompts } = await supabase
@@ -37,15 +45,24 @@ export async function GET(req: NextRequest) {
   const unaccepted: Array<{ promptId: string; promptText: string; topMisses: Array<{ text: string; count: number }> }> = [];
 
   for (const prompt of prompts ?? []) {
-    const { data: guesses } = await supabase
-      .from('guesses')
-      .select('typed_text')
-      .eq('prompt_id', prompt.id)
-      .is('matched_answer_id', null)
-      .neq('typed_text', '');
+    // Read every wrong guess, 1,000 at a time (Supabase's limit per request).
+    const guesses: Array<{ typed_text: string }> = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data: page, error } = await supabase
+        .from('guesses')
+        .select('typed_text')
+        .eq('prompt_id', prompt.id)
+        .is('matched_answer_id', null)
+        .neq('typed_text', '')
+        .order('id')
+        .range(from, from + PAGE_SIZE - 1);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      guesses.push(...page);
+      if (page.length < PAGE_SIZE) break;
+    }
 
     const counts: Record<string, number> = {};
-    for (const g of guesses ?? []) {
+    for (const g of guesses) {
       const t = g.typed_text.toLowerCase().trim().replace(/\s+/g, ' ');
       if (t) counts[t] = (counts[t] ?? 0) + 1;
     }
