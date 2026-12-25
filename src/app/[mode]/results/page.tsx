@@ -115,7 +115,7 @@ function ResultsPage() {
       const d = await res.json();
       setData(prev => (prev ? { ...prev, scoreBuckets: d.buckets, totalFinished: d.totalFinished, percentile: d.percentile, bucketWidth: d.bucketWidth } : prev));
     }
-    const distId = setInterval(refreshDist, 60_000); // backup refresh in case a live ping is missed
+    const distId = setInterval(() => { if (!document.hidden) void refreshDist(); }, 60_000); // backup refresh in case a live ping is missed
 
     const tick = () => {
       const ptNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));

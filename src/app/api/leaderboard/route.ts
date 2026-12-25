@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
+import { getReadyDay, todayPT } from '@/lib/day-data';
+import { forget, remember } from '@/lib/server-cache';
 import { notifyDay } from '@/lib/realtime-server';
 
 // Daily leaderboard. Players opt in after finishing a mode by picking a nickname.
@@ -9,10 +11,6 @@ const TOP_N = 100;
 
 // Words we never show on the public board. Matched anywhere in the nickname, ignoring case and spaces.
 const BLOCKED = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'retard', 'whore', 'slut', 'rape', 'nazi', 'kys'];
-
-function todayPT(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-}
 
 // Keep letters (any language, so Hangul works), numbers, spaces and a few symbols. 2 to 20 characters.
 function cleanNickname(raw: unknown): string | null {
@@ -24,16 +22,22 @@ function cleanNickname(raw: unknown): string | null {
   return name;
 }
 
-async function todaysDay(mode: string) {
-  const supabase = createServerClient();
-  const { data } = await supabase
-    .from('days')
-    .select('id')
-    .eq('date', todayPT())
-    .eq('mode', mode)
-    .eq('status', 'ready')
-    .single();
-  return data;
+// The top of the board and its size: the same for everyone, so all players share one copy.
+const BOARD_MS = 15_000;
+const boardKey = (dayId: string) => `board:${dayId}`;
+
+function getBoard(dayId: string, notBefore: number) {
+  return remember(boardKey(dayId), BOARD_MS, async () => {
+    const { data, count, error } = await createServerClient()
+      .from('leaderboard_entries')
+      .select('nickname, score, play_id', { count: 'exact' })
+      .eq('day_id', dayId)
+      .order('score', { ascending: false })
+      .order('created_at', { ascending: true })
+      .limit(TOP_N);
+    if (error) throw error;
+    return { rows: data, total: count ?? 0 };
+  }, notBefore);
 }
 
 export async function GET(req: NextRequest) {
@@ -43,67 +47,37 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid mode' }, { status: 400 });
   }
 
-  const day = await todaysDay(mode);
+  const day = await getReadyDay(mode);
   const supabase = createServerClient();
 
-  // The nickname this player already used today on either board (they keep it for the whole day).
-  let todaysName: string | null = null;
-  if (playerId) {
-    const { data: used } = await supabase
-      .from('leaderboard_entries')
-      .select('nickname')
-      .eq('player_id', playerId)
-      .eq('play_date', todayPT())
-      .limit(1)
-      .maybeSingle();
-    todaysName = used?.nickname ?? null;
-  }
+  // This player's entries today (one per board). They keep the same nickname on both.
+  const { data: mineToday } = playerId
+    ? await supabase
+        .from('leaderboard_entries')
+        .select('nickname, score, created_at, day_id, play_id')
+        .eq('player_id', playerId)
+        .eq('play_date', todayPT())
+    : { data: null };
+  const todaysName = mineToday?.[0]?.nickname ?? null;
 
   if (!day) return NextResponse.json({ entries: [], me: null, total: 0, todaysName });
 
-  const { data: top } = await supabase
-    .from('leaderboard_entries')
-    .select('nickname, score, play_id')
-    .eq('day_id', day.id)
-    .order('score', { ascending: false })
-    .order('created_at', { ascending: true })
-    .limit(TOP_N);
+  const mine = mineToday?.find(e => e.day_id === day.id) ?? null;
+  // +2 s: if I just joined, the shared copy must be new enough to include me.
+  const { rows, total } = await getBoard(day.id, mine ? Date.parse(mine.created_at) + 2000 : 0);
 
-  const { count: total } = await supabase
-    .from('leaderboard_entries')
-    .select('id', { count: 'exact', head: true })
-    .eq('day_id', day.id);
-
-  // Find this player's own entry (if any) and their rank, even if they're outside the top 50.
+  // This player's own rank, even if they're outside the top of the board.
   let me: { nickname: string; score: number; rank: number } | null = null;
-  let myPlayId: string | null = null;
-  if (playerId) {
-    const { data: play } = await supabase
-      .from('plays')
-      .select('id')
+  if (mine) {
+    const { count: higher } = await supabase
+      .from('leaderboard_entries')
+      .select('id', { count: 'exact', head: true })
       .eq('day_id', day.id)
-      .eq('player_id', playerId)
-      .maybeSingle();
-    if (play) {
-      myPlayId = play.id;
-      const { data: mine } = await supabase
-        .from('leaderboard_entries')
-        .select('nickname, score, created_at')
-        .eq('play_id', play.id)
-        .maybeSingle();
-      if (mine) {
-        const { count: higher } = await supabase
-          .from('leaderboard_entries')
-          .select('id', { count: 'exact', head: true })
-          .eq('day_id', day.id)
-          .or(`score.gt.${mine.score},and(score.eq.${mine.score},created_at.lt.${mine.created_at})`);
-        me = { nickname: mine.nickname, score: mine.score, rank: (higher ?? 0) + 1 };
-      }
-    }
+      .or(`score.gt.${mine.score},and(score.eq.${mine.score},created_at.lt.${mine.created_at})`);
+    me = { nickname: mine.nickname, score: mine.score, rank: (higher ?? 0) + 1 };
   }
 
   // Ties share a rank (1, 2, 2, 4...).
-  const rows = top ?? [];
   const entries = rows.map((r, i) => {
     let rank = i + 1;
     if (i > 0 && rows[i - 1].score === r.score) {
@@ -111,10 +85,10 @@ export async function GET(req: NextRequest) {
       while (j > 0 && rows[j - 1].score === r.score) j--;
       rank = j + 1;
     }
-    return { rank, nickname: r.nickname, score: r.score, isMe: r.play_id === myPlayId };
+    return { rank, nickname: r.nickname, score: r.score, isMe: r.play_id === mine?.play_id };
   });
 
-  return NextResponse.json({ entries, me, total: total ?? 0, todaysName, dayId: day.id });
+  return NextResponse.json({ entries, me, total, todaysName, dayId: day.id });
 }
 
 export async function POST(req: NextRequest) {
@@ -155,7 +129,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const day = await todaysDay(mode);
+  const day = await getReadyDay(mode);
   if (!day) return NextResponse.json({ error: 'No game today' }, { status: 404 });
 
   const supabase = createServerClient();
@@ -183,6 +157,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ error: 'Could not join. Try again.' }, { status: 500 });
   }
+  forget(boardKey(day.id));
   await notifyDay(day.id, 'leaderboard'); // live-update everyone's board
   return NextResponse.json({ ok: true, nickname });
 }

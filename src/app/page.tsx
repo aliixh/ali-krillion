@@ -44,13 +44,13 @@ export default function Home() {
     async function checkPlayed() {
       const playerId = getOrCreatePlayerId();
       await Promise.allSettled([
-        fetch(`/api/results?mode=bts&playerId=${playerId}`).then(async res => {
+        fetch(`/api/results?mode=bts&playerId=${playerId}&check=1`).then(async res => {
           if (!res.ok) return;
           const data = await res.json();
           if (data.finished) { setPlayedBts(true); if (data.dayNumber) setDayNumber(data.dayNumber); }
           if (data.dayNumber) setDayNumber(dn => dn ?? data.dayNumber);
         }),
-        fetch(`/api/results?mode=kpop&playerId=${playerId}`).then(async res => {
+        fetch(`/api/results?mode=kpop&playerId=${playerId}&check=1`).then(async res => {
           if (!res.ok) return;
           const data = await res.json();
           if (data.finished) setPlayedKpop(true);

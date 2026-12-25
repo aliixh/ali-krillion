@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
+import { forgetDayPrompts, getDayPrompt, getDayPrompts } from '@/lib/day-data';
 import { matchAnswer } from '@/lib/matching';
 import { Answer, Tier, TIER_POINTS } from '@/lib/types';
 import { PROMPTS_PER_DAY, PROMPT_SECONDS } from '@/lib/game-config';
@@ -26,10 +27,8 @@ export async function POST(req: NextRequest) {
   if (!playRow) return NextResponse.json({ error: 'Play not found' }, { status: 404 });
   if (playRow.finished_at) return NextResponse.json({ error: 'This game is already finished' }, { status: 409 });
 
-  const { data: promptRow } = await supabase.from('prompts').select('day_id').eq('id', promptId).single();
-  if (!promptRow || promptRow.day_id !== playRow.day_id) {
-    return NextResponse.json({ error: 'Prompt not found' }, { status: 404 });
-  }
+  const prompt = await getDayPrompt(playRow.day_id, promptId);
+  if (!prompt) return NextResponse.json({ error: 'Prompt not found' }, { status: 404 });
 
   // One answer per prompt: a second try gets the first result back instead of a new score.
   const { data: existing } = await supabase
@@ -53,68 +52,44 @@ export async function POST(req: NextRequest) {
   // Too slow (40 s timer + 5 s grace for slow connections) scores 0.
   const late = typeof timeTakenMs === 'number' && timeTakenMs > PROMPT_SECONDS * 1000 + 5000;
 
-  // Load all answers for this prompt (kept server-side — never sent to client before answering)
-  const { data: dbAnswers, error: answersError } = await supabase
-    .from('answers')
-    .select('id, text, tier, aliases')
-    .eq('prompt_id', promptId);
-
-  if (answersError || !dbAnswers) {
-    return NextResponse.json({ error: 'Prompt not found' }, { status: 404 });
-  }
-
-  // Convert to the Answer type the matching function expects
-  const answers: Answer[] = dbAnswers.map(a => ({
-    text: a.text,
-    tier: a.tier as Tier,
-    aliases: a.aliases,
-  }));
-
-  const result = late
-    ? { matched: null, tier: null, points: 0 }
-    : matchAnswer(String(typedText ?? '').slice(0, 200), answers);
-
-  // Find the matching answer's DB id (for the foreign key)
-  const matchedDbAnswer = result.matched
-    ? dbAnswers.find(a => a.text === result.matched)
-    : null;
-
-  // Record the guess. If two requests race, the unique (play, prompt) rule keeps only the first.
-  const { error: insertError } = await supabase.from('guesses').insert(
-    {
+  // Check the guess and record it. If two requests race, the unique (play, prompt) rule keeps only the first.
+  const checkAndSave = async (dbAnswers: typeof prompt.answers) => {
+    const answers: Answer[] = dbAnswers.map(a => ({ text: a.text, tier: a.tier as Tier, aliases: a.aliases }));
+    const result = late
+      ? { matched: null, tier: null, points: 0 }
+      : matchAnswer(String(typedText ?? '').slice(0, 200), answers);
+    const { error } = await supabase.from('guesses').insert({
       play_id: playId,
       prompt_id: promptId,
       typed_text: String(typedText ?? '').slice(0, 200),
-      matched_answer_id: matchedDbAnswer?.id ?? null,
+      matched_answer_id: result.matched ? dbAnswers.find(a => a.text === result.matched)?.id ?? null : null,
       points: result.points,
       prompt_started_at: promptStartedAt && !isNaN(Date.parse(promptStartedAt)) ? promptStartedAt : new Date().toISOString(),
       time_taken_ms: timeTakenMs ?? null,
-    },
-  );
+    });
+    return { result, error };
+  };
+
+  let { result, error: insertError } = await checkAndSave(prompt.answers);
+  if (insertError?.code === '23503') {
+    // The matched answer was just deleted in the admin: get the newest list and check once more.
+    forgetDayPrompts(playRow.day_id);
+    const fresh = await getDayPrompt(playRow.day_id, promptId);
+    if (fresh) ({ result, error: insertError } = await checkAndSave(fresh.answers));
+  }
   if (insertError) {
     if (insertError.code === '23505') return NextResponse.json({ error: 'Answer already recorded' }, { status: 409 });
     return NextResponse.json({ error: 'Could not save your answer. Try again.' }, { status: 500 });
   }
 
-  // Count total guesses for this play to know if game is complete
-  const { count: guessCount } = await supabase
-    .from('guesses')
-    .select('id', { count: 'exact', head: true })
-    .eq('play_id', playId);
+  // All of this play's points so far: tells us both whether the game is complete and the final score.
+  const { data: allGuesses } = await supabase.from('guesses').select('points').eq('play_id', playId);
+  const guessCount = allGuesses?.length ?? 0;
 
   // Finish when every prompt of this play's day has a guess (works for 5- and older 7-prompt days)
-  const { count: promptCount } = await supabase
-    .from('prompts')
-    .select('id', { count: 'exact', head: true })
-    .eq('day_id', playRow.day_id);
-  const totalPrompts = promptCount || PROMPTS_PER_DAY;
-  if ((guessCount ?? 0) >= totalPrompts) {
+  const totalPrompts = (await getDayPrompts(playRow.day_id))?.length || PROMPTS_PER_DAY;
+  if (guessCount >= totalPrompts) {
     // Sum up all points and mark play finished
-    const { data: allGuesses } = await supabase
-      .from('guesses')
-      .select('points')
-      .eq('play_id', playId);
-
     const totalScore = (allGuesses ?? []).reduce((s, g) => s + g.points, 0);
 
     await supabase
@@ -129,6 +104,6 @@ export async function POST(req: NextRequest) {
     tier: result.tier,
     points: result.points,
     tierPoints: result.tier ? TIER_POINTS[result.tier] : 0,
-    finished: (guessCount ?? 0) >= totalPrompts,
+    finished: guessCount >= totalPrompts,
   });
 }

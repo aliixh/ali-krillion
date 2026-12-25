@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
 import { dayNumberFor } from '@/lib/game-config';
+import { getDayPrompts, getReadyDay, todayPT } from '@/lib/day-data';
 import { getScoreDist } from '@/lib/score-dist';
-
-function todayPT(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-}
 
 export async function GET(req: NextRequest) {
   const mode = req.nextUrl.searchParams.get('mode');
@@ -17,14 +14,7 @@ export async function GET(req: NextRequest) {
 
   const supabase = createServerClient();
 
-  // Find today's day
-  const { data: day } = await supabase
-    .from('days')
-    .select('id, day_number')
-    .eq('date', todayPT())
-    .eq('mode', mode)
-    .eq('status', 'ready')
-    .single();
+  const day = await getReadyDay(mode);
 
   if (!day) {
     return NextResponse.json({ error: 'No game today' }, { status: 404 });
@@ -47,6 +37,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ finished: false });
   }
 
+  // The home page only asks "did I finish today?", so it doesn't need the rest.
+  if (req.nextUrl.searchParams.get('check') === '1') {
+    return NextResponse.json({ finished: true, dayNumber: dayNumberFor(todayPT()) });
+  }
+
   // Load guesses with matched answer info and prompt position
   const { data: guesses } = await supabase
     .from('guesses')
@@ -66,11 +61,7 @@ export async function GET(req: NextRequest) {
   );
 
   // Load all prompts with full answer lists for the reveal
-  const { data: prompts } = await supabase
-    .from('prompts')
-    .select('id, position, text, answers(id, text, tier, aliases)')
-    .eq('day_id', day.id)
-    .order('position');
+  const prompts = await getDayPrompts(day.id);
 
   // How many players picked each accepted answer today.
   const { data: pickRows } = await supabase.rpc('answer_pick_counts', { p_day_id: day.id });
@@ -78,7 +69,7 @@ export async function GET(req: NextRequest) {
   for (const row of pickRows ?? []) picks.set(row.answer_id, Number(row.n));
 
   // Score curve + percentile, from every finished play today.
-  const { buckets, totalFinished, percentile, bucketWidth } = await getScoreDist(day.id, play.total_score);
+  const { buckets, totalFinished, percentile, bucketWidth } = await getScoreDist(day.id, play.total_score, play.finished_at);
 
   return NextResponse.json({
     dayId: day.id,

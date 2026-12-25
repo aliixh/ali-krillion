@@ -39,7 +39,7 @@ export default function Leaderboard({ mode, dayNumber, dayId }: { mode: 'bts' | 
     const saved = localStorage.getItem('stanillion_nickname');
     if (saved) setNickname(saved);
     /* eslint-enable react-hooks/set-state-in-effect */
-    const id = setInterval(load, 60_000); // backup refresh in case a live ping is missed
+    const id = setInterval(() => { if (!document.hidden) void load(); }, 60_000); // backup refresh in case a live ping is missed
     return () => clearInterval(id);
   }, [load, declineKey]);
 

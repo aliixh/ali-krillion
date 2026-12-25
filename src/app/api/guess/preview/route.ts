@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
+import { getDayPrompt, todayPT } from '@/lib/day-data';
 import { matchAnswer } from '@/lib/matching';
 import { Answer, Tier } from '@/lib/types';
 
 // Max "is this on the list?" checks per prompt: plenty for a person in 40 seconds, useless for a script.
 const MAX_CHECKS_PER_PROMPT = 25;
-
-function todayPT(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-}
 
 // Runs matching server-side without saving: used for the shake-and-retry and autocorrect popup.
 // Only works for a game in progress today, on a prompt of that game that isn't answered yet.
@@ -28,8 +25,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No game in progress' }, { status: 403 });
   }
 
-  const { data: prompt } = await supabase.from('prompts').select('day_id').eq('id', promptId).single();
-  if (!prompt || prompt.day_id !== play.day_id) {
+  const prompt = await getDayPrompt(play.day_id, promptId);
+  if (!prompt) {
     return NextResponse.json({ error: 'Prompt not found' }, { status: 404 });
   }
 
@@ -47,13 +44,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ matched: null, limited: true });
   }
 
-  const { data: dbAnswers, error } = await supabase
-    .from('answers')
-    .select('id, text, tier, aliases')
-    .eq('prompt_id', promptId);
-  if (error || !dbAnswers) return NextResponse.json({ error: 'Prompt not found' }, { status: 404 });
-
-  const answers: Answer[] = dbAnswers.map(a => ({ text: a.text, tier: a.tier as Tier, aliases: a.aliases }));
+  const answers: Answer[] = prompt.answers.map(a => ({ text: a.text, tier: a.tier as Tier, aliases: a.aliases }));
   const typed = String(typedText ?? '').slice(0, 200);
   const result = matchAnswer(typed, answers);
   if (!result.matched) {

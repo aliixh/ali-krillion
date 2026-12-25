@@ -26,17 +26,12 @@ export default function LeaderboardButton() {
     setBoards({ bts, kpop });
   }, []);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetching the boards, which then sets state
-    load();
-  }, [load]);
-
-  // When it opens: refresh, and show the board that has people on it (unless you already picked a tab).
+  // Nothing is loaded until it opens. Then: load, and show the board that has people on it (unless you already picked a tab).
   useEffect(() => {
     if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh the boards when the pop-up opens
     load();
-    const id = setInterval(load, 30_000); // backup refresh in case a live update is missed
+    const id = setInterval(() => { if (!document.hidden) void load(); }, 30_000); // backup refresh in case a live update is missed
     return () => clearInterval(id);
   }, [open, load]);
 
@@ -46,13 +41,14 @@ export default function LeaderboardButton() {
     if (boards.bts.total === 0 && boards.kpop.total > 0) setMode('kpop');
   }, [boards, pickedTab]);
 
-  // Live: reload the moment anyone joins either board.
+  // Live, only while open: reload the moment anyone joins either board.
   const btsDay = boards.bts?.dayId;
   const kpopDay = boards.kpop?.dayId;
   useEffect(() => {
+    if (!open) return;
     const offs = [btsDay, kpopDay].filter((d): d is string => !!d).map(d => onDayChange(d, 'leaderboard', load));
     return () => offs.forEach(off => off());
-  }, [btsDay, kpopDay, load]);
+  }, [open, btsDay, kpopDay, load]);
 
   const meInTop10 = !!board?.me && board.me.rank <= 10;
 

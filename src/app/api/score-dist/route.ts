@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase-server';
+import { getReadyDay } from '@/lib/day-data';
 import { getScoreDist } from '@/lib/score-dist';
-
-function todayPT(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-}
 
 // Light refresh of the results curve (no answer lists). Only for players who finished today.
 export async function GET(req: NextRequest) {
@@ -15,13 +12,7 @@ export async function GET(req: NextRequest) {
   }
 
   const supabase = createServerClient();
-  const { data: day } = await supabase
-    .from('days')
-    .select('id')
-    .eq('date', todayPT())
-    .eq('mode', mode)
-    .eq('status', 'ready')
-    .single();
+  const day = await getReadyDay(mode);
   if (!day) return NextResponse.json({ error: 'No game today' }, { status: 404 });
 
   const { data: play } = await supabase
@@ -32,6 +23,6 @@ export async function GET(req: NextRequest) {
     .single();
   if (!play?.finished_at) return NextResponse.json({ error: 'Finish the game first' }, { status: 403 });
 
-  const dist = await getScoreDist(day.id, play.total_score);
+  const dist = await getScoreDist(day.id, play.total_score, play.finished_at);
   return NextResponse.json(dist, { headers: { 'Cache-Control': 'no-store' } });
 }
