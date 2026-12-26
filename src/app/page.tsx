@@ -219,8 +219,7 @@ export default function Home() {
                 <span className="text-butter">rarer answers score more points.</span>
               </p>
               <p className="text-star text-lg">
-                New questions every day at <span className="text-butter">12 a.m. Pacific</span>.{' '}
-                <span className="text-lavender">(Unless I forget to update. Forgive me, I&apos;m a one-person team lol)</span>
+                New questions every day at <span className="text-butter">12 a.m. Pacific</span>.
               </p>
             </div>
             <div className="mt-6 space-y-1.5" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
