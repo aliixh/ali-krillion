@@ -5,6 +5,10 @@ import './globals.css';
 import PixelBackground from '@/components/PixelBackground';
 import CursorGlow from '@/components/CursorGlow';
 import BackgroundMusic from '@/components/BackgroundMusic';
+import { moveDomainScript } from '@/lib/move-domain';
+
+// Only does something once NEXT_PUBLIC_NEW_SITE is set (see src/lib/move-domain.ts).
+const moveScript = moveDomainScript(process.env.NEXT_PUBLIC_NEW_SITE);
 
 const pressStart = Press_Start_2P({
   weight: '400',
@@ -39,6 +43,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${pressStart.variable} ${vt323.variable} ${bitcountGridDouble.variable} h-full`}
     >
       <body className="min-h-full bg-midnight text-star antialiased" style={{ fontFamily: 'var(--font-vt323), monospace' }}>
+        {/* First, so it runs before anything creates a new player ID */}
+        {moveScript && <script dangerouslySetInnerHTML={{ __html: moveScript }} />}
         <PixelBackground />
         {/* CursorGlow reads the page address, which Next.js only knows in the browser: Suspense lets the rest prerender */}
         <Suspense fallback={null}>
