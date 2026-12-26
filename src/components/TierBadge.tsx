@@ -51,6 +51,15 @@ const TIER_ICONS: Record<Tier, ReactNode> = {
   ),
 };
 
+// Glow around the big badge after an answer: the rarer the tier, the bigger it is
+const TIER_GLOW: Record<Tier, (color: string) => string> = {
+  1: c => `0 0 8px 0 ${c}40`,
+  2: c => `0 0 18px 2px ${c}66`,
+  3: c => `0 0 34px 6px ${c}80`,
+  4: c => `0 0 54px 12px ${c}99`,
+  5: c => `0 0 30px 8px ${c}B3, 0 0 90px 26px ${c}99`,
+};
+
 interface Props {
   tier: Tier;
   points: number;
@@ -90,9 +99,16 @@ export default function TierBadge({ tier, points, size = 'md', horizontal = fals
 
   return (
     <div
-      className={`inline-flex flex-col items-center gap-1.5 border-2 ${padding} ${isLegendary ? 'animate-pulse' : ''}`}
+      className={`relative inline-flex flex-col items-center gap-1.5 border-2 ${padding} ${isLegendary ? 'animate-pulse' : ''}`}
       style={{ borderColor: color, backgroundColor: color + '1A', color }}
     >
+      {size === 'lg' && (
+        <span
+          aria-hidden="true"
+          className="absolute -inset-0.5 pointer-events-none animate-glow-in"
+          style={{ boxShadow: TIER_GLOW[tier](color) }}
+        />
+      )}
       <div style={{ transform: `scale(${iconScale})`, transformOrigin: 'center' }}>
         {TIER_ICONS[tier]}
       </div>
